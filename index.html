@@ -112,6 +112,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--br)}
 .it{width:100%}
+.cpick{grid-column:1/-1}.cpick label{color:var(--mut);font-size:14px}
+.nc{background:var(--pan);border-radius:12px;padding:16px;border-left:4px solid #f5b400}
 .it td{padding:6px 4px;border:0}
 .it th{padding:6px 4px}
 .it .del{border:0;background:none;color:var(--bad);width:40px;height:44px;font-size:20px;border-radius:8px}
@@ -341,7 +343,18 @@ function openEditor(type,id){
   dlg.innerHTML=`<form id="ef"><div class="dh"><h2>${src?'แก้ไข':'สร้าง'}${T.t} ${src?esc(E.no):''}</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
    <div class="fg">
     <label class="f" style="grid-column:1/-1">ชื่องาน / สถานที่ติดตั้ง<input id="e-p" value="${esc(E.project||'')}" placeholder="เช่น ติดตั้งโซลาร์รูฟท็อป 5kW บ้านคุณสมชาย นนทบุรี"></label>
-    <label class="f">ลูกค้า<select id="e-c">${S.contacts.filter(c=>c.type==='customer').map(c=>`<option value="${c.id}" ${c.id===E.contactId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <div class="f cpick"><label for="e-c">ลูกค้า</label><div class="row" style="flex-wrap:nowrap"><select id="e-c" style="flex:1">${custOpts(E.contactId)}</select><button type="button" class="btn sm" data-nc style="min-height:44px">+ ลูกค้าใหม่</button></div></div>
+    <div class="nc" id="nc" hidden style="grid-column:1/-1">
+     <b>เพิ่มลูกค้าใหม่</b>
+     <div class="fg" style="margin:10px 0 0">
+      <label class="f">ชื่อลูกค้า / บริษัท *<input id="nc-name" autocomplete="off"></label>
+      <label class="f">เบอร์โทร<input id="nc-phone" inputmode="tel"></label>
+      <label class="f">เลขผู้เสียภาษี 13 หลัก<input id="nc-tax" inputmode="numeric" maxlength="13"></label>
+      <label class="f">สาขา<input id="nc-branch" placeholder="สำนักงานใหญ่"></label>
+      <label class="f" style="grid-column:1/-1">ที่อยู่<input id="nc-addr"></label>
+     </div>
+     <div class="row" style="justify-content:flex-end"><button type="button" class="btn sm" data-ncx>ยกเลิก</button><button type="button" class="btn sm pri" data-ncsave>บันทึกลูกค้าและเลือก</button></div>
+    </div>
     <label class="f">วันที่เอกสาร<input type="date" id="e-d" value="${E.date}"></label>
     ${E.type==='IV'?`<label class="f">ครบกำหนดชำระ<input type="date" id="e-due" value="${E.due}"></label>`:''}
     ${E.type==='QT'?`<label class="f">ยืนราคาถึง<input type="date" id="e-due" value="${E.due||addDays(E.date,30)}"></label>`:''}
@@ -356,6 +369,14 @@ function openEditor(type,id){
    <div class="tot" id="tot"></div>
   </div><div class="df"><button type="button" class="btn" data-close>ยกเลิก</button>${E.type!=='RE'?'<button type="submit" class="btn" value="draft">บันทึกร่าง</button>':''}<button type="submit" class="btn pri" value="final">${E.type==='RE'?'บันทึก':'บันทึกและอนุมัติ'}</button></div></form>`;
   drawItems();if(!dlg.open)dlg.showModal();
+}
+function custOpts(sel){const L=S.contacts.filter(c=>c.type==='customer');return(L.length?'':'<option value="">ยังไม่มีลูกค้า กด + ลูกค้าใหม่</option>')+L.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('')}
+function saveNewCust(){
+  const v=id=>$('#nc-'+id).value.trim(),name=v('name');
+  if(!name){$('#nc-name').focus();toast('กรุณากรอกชื่อลูกค้า');return}
+  const tax=v('tax');if(tax&&!/^\d{13}$/.test(tax)){$('#nc-tax').focus();toast('เลขผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก');return}
+  const c={id:uid(),type:'customer',name,taxId:tax,branch:v('branch')||(tax?'สำนักงานใหญ่':''),addr:v('addr'),phone:v('phone'),email:''};
+  S.contacts.push(c);save();E.contactId=c.id;$('#e-c').innerHTML=custOpts(c.id);$('#nc').hidden=true;toast('เพิ่มลูกค้า '+name+' แล้ว');
 }
 function drawItems(){
   $('#items').innerHTML=E.items.map((it,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="ชื่อรายการ" required></td><td><input data-i="${i}" data-f="qty" type="number" min="0" step="any" value="${it.qty}"></td><td><input data-i="${i}" data-f="unit" value="${esc(it.unit)}"></td><td><input data-i="${i}" data-f="price" type="number" min="0" step="any" value="${it.price}"></td><td><input data-i="${i}" data-f="disc" type="number" min="0" step="any" value="${it.disc}"></td><td class="n" id="lt${i}">${money(it.qty*it.price-it.disc)}</td><td><button type="button" class="del" data-rm="${i}" aria-label="ลบบรรทัด">×</button></td></tr>`).join('');
@@ -570,9 +591,12 @@ function remove(coll,id,label){const i=S[coll].findIndex(x=>x.id===id);if(i<0)re
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-pdf]');
+  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf]');
   if(!t)return;const D=t.dataset;
   if('close' in D)dlg.close();
+  else if('nc' in D){const p=$('#nc');p.hidden=!p.hidden;if(!p.hidden){p.querySelectorAll('input').forEach(i=>i.value='');$('#nc-name').focus()}}
+  else if('ncx' in D)$('#nc').hidden=true;
+  else if('ncsave' in D)saveNewCust();
   else if(D.pdf){const[k,id]=D.pdf.split(':');makePdf(k,id)}
   else if(D.new)openEditor(D.new);
   else if(D.view)preview(D.view);
@@ -606,6 +630,7 @@ document.addEventListener('change',e=>{
   if(t.id==='pick'&&PICK.has(t.value)){const p=S.products.find(x=>x.id===PICK.get(t.value));const blank=E.items.findIndex(i=>!i.name);const row={name:p.name,unit:p.unit,qty:1,price:p.price,disc:0};if(blank>=0)E.items[blank]=row;else E.items.push(row);drawItems();t.value=''}
   if(t.id==='taxM'){taxM=t.value||today().slice(0,7);drawTax()}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#nc')){e.preventDefault();saveNewCust()}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='ef')saveDoc(e.submitter?.value||'final');
