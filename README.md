@@ -40,7 +40,7 @@
 
 1. ใน repo นี้ไปที่ **Settings → Pages**
 2. Source: **Deploy from a branch** เลือก branch `main` โฟลเดอร์ `/ (root)` กด Save
-3. รอ 1–2 นาที เว็บจะอยู่ที่ `https://<ชื่อผู้ใช้>.github.io/<ชื่อ repo>/`
+3. รอ 1–2 นาที เว็บจะอยู่ที่ `https://numpon-pea.github.io/-NUMPON-SME/`
 
 ### 3. เชื่อมเว็บกับ Sheet
 
