@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#062a52">
 <title>NUMPON-SME · NP_Service ใบเสนอราคาระบบไฟฟ้า</title>
 <meta name="claude:search" content="NP_Service, a Thai quotation and billing web app for electrical and solar installation work, in the style of FlowAccount, with a dashboard, quotations, invoices, receipts and tax invoices, expenses, contacts and products. Users create documents with line items, 7% VAT and withholding tax, convert quotations to invoices to receipts, preview A4 documents with the amount in Thai words, download them as full A4 PDFs or short 80 mm receipt slips, and view a monthly VAT and withholding tax report. Navy blue sidebar with the NP Service sun-and-panel logo and yellow accents on a white workspace with bar charts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9eaf3);--mut:light-dark(#5d6072,#9a9db2);--line:light-dark(#e3e4ea,#262839);--pan:light-dark(#f4f5f9,#151727);--br:#0a4f8f;--brt:light-dark(#0a4f8f,#7fb6ec);--side:light-dark(#0a4f8f,#062f57);--warn:light-dark(#b45309,#f5a14a);--bad:light-dark(#c4262e,#ff6b72);--ok:light-dark(#0a4f8f,#7fb6ec)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9eaf3);--mut:light-dark(#5d6072,#9a9db2);--line:light-dark(#e3e4ea,#262839);--pan:light-dark(#f4f5f9,#151727);--br:#0a4f8f;--brt:light-dark(#0a4f8f,#7fb6ec);--side:light-dark(#0a4f8f,#062f57);--warn:light-dark(#b45309,#f5a14a);--bad:light-dark(#c4262e,#ff6b72);--ok:light-dark(#0a4f8f,#7fb6ec);--page:light-dark(#eef3f9,#070a14);--card:light-dark(#fff,#10152a);--volt:#f5b400;--sh:0 1px 2px #0a1f4012,0 12px 28px -14px #0a2a5a40}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"IBM Plex Sans Thai",Inter,sans-serif;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -26,21 +27,52 @@ pre,.scroll{overflow-x:auto}
 </head>
 <body>
 <style>
-.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
-aside{background:var(--side);color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
-.logo{display:flex;align-items:center;gap:10px;font:700 22px "IBM Plex Sans Thai";padding:0 10px 18px}
-.logo img{width:64px;height:46px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;flex:none}.logo span{display:flex;flex-direction:column;line-height:1.15}.logo small{font:500 12px "IBM Plex Sans Thai";color:#f5c842}
-nav{display:flex;flex-direction:column;gap:2px}
-nav a{display:flex;align-items:center;gap:12px;color:#d9e8f7;text-decoration:none;padding:11px 12px;border-radius:10px;font-size:15px;min-height:44px;flex:none}
-nav a:hover{background:#ffffff1a;color:#fff}
-nav a.on{background:#fff;color:#0a4f8f;font-weight:600}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;padding:22px 14px 14px;color:#fff;overflow-y:auto;overscroll-behavior:contain;background:var(--circuit),radial-gradient(120% 55% at 0% 0%,#0f5aa8 0,transparent 60%),linear-gradient(180deg,#07294f,#041a33 62%,#030f20)}
+.logo{display:flex;align-items:center;gap:12px;font:700 21px "IBM Plex Sans Thai";padding:2px 8px 18px}
+.logo img{width:62px;height:44px;object-fit:contain;background:#fff;border-radius:12px;padding:3px;flex:none;box-shadow:0 0 0 3px #f5b40033,0 6px 18px #0006}
+.logo span{display:flex;flex-direction:column;line-height:1.15}.logo small{font:500 12px "IBM Plex Sans Thai";color:#f5c842}
+nav{display:flex;flex-direction:column;gap:3px}
+nav a{position:relative;display:flex;align-items:center;gap:12px;color:#c9dcf1;text-decoration:none;padding:11px 14px;border-radius:12px;font-size:15px;min-height:46px;flex:none;transition:background .2s,color .2s}
+nav a:hover{background:#ffffff14;color:#fff}
+nav a.on{background:linear-gradient(90deg,#f5b40030,#f5b40008);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px #f5b40040}
+nav a.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:var(--volt);box-shadow:0 0 12px 1px #f5b400aa}
+nav a.on svg{color:var(--volt);filter:drop-shadow(0 0 6px #f5b40088)}
 nav svg{width:20px;height:20px;flex:none}
-.side-foot{margin-top:auto;font-size:13px;color:#b9d3ee;padding:10px}
-main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1280px;width:100%}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:sticky;height:auto;padding:10px 12px;z-index:5}.logo{padding:4px 6px 8px;font-size:19px}nav{flex-direction:row;overflow-x:auto}nav a{padding:8px 12px}.side-foot{display:none}}
+.side-foot{margin-top:auto;font-size:13px;color:#a9c4e2;padding:12px 10px;border-top:1px solid #ffffff14}
+main{padding:28px clamp(16px,3vw,44px) 64px;max-width:1320px;width:100%}
+.mbar,.scrim,.dclose{display:none}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;z-index:60;left:0;top:0;bottom:0;width:min(300px,84vw);height:auto;padding-top:18px;transform:translateX(-102%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+ body.menu-open aside{transform:none;visibility:visible;box-shadow:14px 0 44px #000a;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
+ .scrim{display:block;position:fixed;inset:0;z-index:55;background:#030b1ad9;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+ body.menu-open .scrim{opacity:1;visibility:visible;transition:opacity .3s,visibility 0s}
+ body.menu-open{overflow:hidden}
+ .dclose{display:grid;place-items:center;position:absolute;right:10px;top:14px;width:44px;height:44px;border:0;border-radius:12px;background:#ffffff14;color:#fff;font-size:26px;line-height:1}
+ .logo{padding-right:54px}
+ .mbar{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:10px;height:62px;padding:9px 12px;color:#fff;background:var(--circuit),linear-gradient(100deg,#07294f,#0a4f8f 72%,#0f66b8);box-shadow:0 8px 22px -10px #031a3a99}
+ .mbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#f5b400,transparent)}
+ .mburger{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:12px;background:#ffffff1f;color:#fff}
+ .mburger svg{width:24px;height:24px}
+ .mlogo{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font:700 17px "IBM Plex Sans Thai"}
+ .mlogo img{width:46px;height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;flex:none}
+ .mlogo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .mnew{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--volt);color:#0b1b33;font-weight:700;box-shadow:0 6px 16px -6px #f5b400cc}
+ .mnew svg{width:18px;height:18px}
+ main{padding:18px 14px 56px}
+}
+@media(max-width:350px){.mnew span{display:none}.mnew{padding:0 13px}}
 </style>
+<header class="mbar">
+  <button type="button" class="mburger" id="burger" aria-label="เปิดเมนู" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <div class="mlogo"><img id="mlogo" alt=""><span>NP_Service</span></div>
+  <button type="button" class="mnew" data-new="QT" aria-label="สร้างใบเสนอราคา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>ใบเสนอราคา</span></button>
+</header>
+<div class="scrim" id="scrim"></div>
 <div class="app">
-<aside>
+<aside id="drawer" aria-label="เมนูหลัก">
+  <button type="button" class="dclose" id="dclose" aria-label="ปิดเมนู">×</button>
   <div class="logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAAA+CAYAAACvONxzAAAWPklEQVR4Xu2bCZhWVf3HP3d799nZGRYBQUhEGEBTAg01t1wCxd1CzL2iCNossyKDlDKxFDWEEtAsUchdRGSXTREVBIRxgBmY5d23u/yfc97ZmAXfoeYf+Pj1GXmemXPvOfd7f+f7W87vKo7jOHyBdoPabnf+AhJfENzO+ILgdka7EJyOfkxs7yMkqta08/KPfbQLwWblmyS33Eqy7LFjn4F2RrsQrCoaugGK1i63P67QLgw4qoqjgOIYxxUZ7YGsCbatKsJ75mJb0VbW0Sicdmw5RiH9mWt2nCThTx7CSuz5zLHHI7Ii2LYtQu9+B2frt4jtvK+V51Tqf28rBhYatuP6TE7ipXOwP7yL8OaJWGbsM8cfb9CzWbCqari7nE+6+hns0t8SzzkZb9cJrV7q7XYF7oISFL3TEW+fCq4nvevnqBponS9F0z3ZLOe4QlYWLODteh1ar3tQbIvk9rtIVi1r8UHtdA1mbC+24sM0g5iJfS2Os5L7iH90F1qqGqfrRHwnfOdzmfdkZcF18PWdRiTyLmrZQmKlC3AVni2FwUwdIlnxPFbVayihTdhmJQ5JVEfH0QMo/sFoeWfh7vINdH8febtYxRuYVWux8gaRO+B3x5VVtgVKW4s9ZmIv8T0LCPS7AzQ/iT2PYJU+hBJ/H9sGRwNc+dhaProZB7Nc+jzVBtPTGaXLLfj7fB/NyCNS+iiarzfeovPasubjCm0muA62GSS69XaUQ0/J+MHxDkAtuhytcDSGvw+KnoNjxbBiezFD6zAPvoAWWSXJtnJPxz/ocYycQccVWUeDoyLYTB0ksuVqjOrXMd0BlG5T8PW8Hd3dsdU12HaCxKeLMPf8Ci25k5SnH97BC/HklRzNuo8btJlgx0kR2nINesWzmJ4euAbNwdvha1k/cCryAfH3bkatXknSU0zOiFdx55yU9fXHG5o5OccxQdEbRbWHI/bJw2gHn8UyOuE+eT6ewjFtemZXYCCuEQtJ7nsW3Uqg2p+/2LcxmllwZPeDWAefw+hwHnre6ei5Q1GNXJmXWckyYmu/AqndKP3+RKD3nW0iVyAYTaBpHvEOJWzLATuNadkojkV+jl8oOsFoElVpSF4kFLDEeMcmP8fX5rn/F6h9TOGmFMTpUaryDfSDy7CrlpEwVBRXD9ReP8Xf82YSB55DS+wmlX8Gub2+3cb1Otw483le3rgPr8dAJtOKqFk4OLZNKhRmwY8u4OzhA/j6z57hnU+q8bgyy8usTsFSIBYK8didZ3H5WUPbOP//BrUEZyxFURQC/e/F7HQJZnAlSmQtVvB9VCWTj9iHlsoijtHtBlTls9PgxpixaBXzXtwOuTkQtzJ/clLSKqmJcuu4U/jqiIF8/5GXWbq6DHI9EDFr6RWL06AmxBXn9uLSMaf+b9g6ChzRyVlmCDO4BSNnMLYdJbbudBSSeEpWYvhPzHq6Nzd/zLk/WYzpzUHVhBRocrcIcu1IjC8PyGfVH77JP1d8yLh7l6DmBkDE07Ym9pWcx4om+VJPD6tnXUeOz5v13P9rHDFV1vRc3EVfQRWJQ2IXjnkA1d0Tzdsz63Xv3F/F9fe/gqm5keVhW0iRCaqFnTYp8MGin1zG3vJqbvrDK+ALoCgqqu2gCCFRLCzLxu9KMff75x9X5ApknyqbUTTbxNb8KKo7S4Id7n70ZT7dWQWFedJB6argWHgrDaLVPHr3xfTolM9p332CmriC7leldTtOpqYsU8NQiPu/N4bhA3pkOe9/Biuxj8TeOWg5/dFzhqK4O6MZBUd10+wJroXQ6eyh8PDkS7hg1E6efPV9ln9UgRm0wOOGWIIp44cwfvQgbvvjv1m3rRo9P5CRjjrlFRISjHLtef245esjsp/2P0S6chnW7ntAV0jrHbGNrmjeL+EqOhVXzymZcCZLZE2wovmxVRVVFNztFKhHdnJCd++d9xYTxp7K1WMGcv3YUyg9WMPCZdt48rX36eT387tbzmX28+/wlyXbUPNyMpGFVC0LVQEzmmZQbz8P39lyIrNo0SLWrVuL3x9A1zWCwRomTLiKkSNPa/HxFy5cwGuvv4bLMCgq6sDdd9+Ny9V8N5rVb6C7hF/1oygh9HQNXm0Lb7/2Kgve+RDDl0eH/HyKi3swePBgSkqGt0p31plcOraL5Loz5I3cI9/G8PVr9aYVNRFO/+5cdpcJDXXIy1c5Z0hXrv/qYC4c2QfbdtAUlVQqyZmT57N5Vxh5iOfzokqvoGFbFl4rwoqZEygZUNziXLfddht///t88vLy5N9jsRhnnHEGzz33PJomvOTh+NG0qcz+82z8fj89inuwfPlb+Hwi7m6Ala4ism40LusjbMWD6jhoOphaLjfc62L5RhufW2wtB8s2cbvdjBkzhunT76NLly7N5syqHiwsS/f2wgl8CRLlmFUrjrhBvj3r3+w+YKEW+tDyvAQtg2ffLueye16keMIf2F9RjW6opB3Y9OitvPXAlXzznH508lrY4TB2NAahIA9MGt0quQKCqIKCAvmTn59P9+7d2bRpE08/vajF9Xm8XjkuNy+PQCDQ4hgruAE18TGW6kG1dSzVwuU3mPOvJC+vjOHWwbFMEcLLF+vz+XjppZe46aZvUVNT0+yeR5SIdKKM6K77UbQc8gb8EoouxK58A+vAU3i735CJTZtg+lNvsXjlHpSCHJGmSTWV0UPAwKpOcM3YU+hd3JlvznyOZRvKuGrsSVw/diB/nXIxpmmyZPUO/rxkE8Udvdx6yZF1N+MMM5pd5xvEAz/00J84//wLJPGNIcaKhEX6Tnltc46TVW+gkkKxhUY4uDWFvfvziAUu52c/7o7LyASOhyoreOnFl+Wu6dChAxs2bGD+/HncdZc4OGhAiwSbiU9Jls3H3PdXjOgOkkYPzD5T8He7jnDpLKh5nWjZfPzF3zzsZq+s387d89ZDbi6KPPhUsGW2pkAowldO7cSs27/Gky+u58mXPhYmyIyn32XG85sZ1qcjE87sx4TR/Xlx+pWoLWzxllBHrG3bkjSPx8Mnn3zCnDmPMnXqtMMvUchEJooix4ufxrDtJGbNKtxaJv62VRPDFeDx500mfPd7DBrQ67Dxl182nkmTJkrDELvpzTeXNSO4mUSk42UE3/ka1sc/QUvswCoag+ek+1BVF6q7M3rPKWhCf3b+nFRoc/2EO8oqmfSnZdiGD02zUGpvLd93IknXPI2nf3oZH+wp544/r4DcvIwjKQiAO5eNu4JMe2Q1A296nO17ytvkqeuIdblcWJYlJWD+3+axe/fuwwgRtltn8SK2btpYaka2oca2yL4OBxWfV2H9dhdPv663eCA7YsQIRo0aJa1Y13VCoRDJZPKwOZsRrHs6ovsGYuWNQh38DP6SV/B1vwZVy3hbX887MDtdipYsJb5hAungB/L3Mxe8RenuKjSfKjM1Yb2qrM4AqQTzpl1M5wIfV/7meaKWga6LNFgRXhZdyIjHIy3rFzeexUl9urdorc2R2ePpdJrOnTtz7bXXy4c1DJ3qmhpmzXqg+SWiX0OGmg3yUod09TI0K4yDC011SKT9zH5WJZL04NJaDs2EM63bPY0lqw7NCFYUF4GTHyNv5Ov4uoxHaxKOKapBYNDjpPLHYiomhidT1fr5DWcz7OSOWDVJGc4J/bLFf6Ewd187gnOG9eGGGUvYujuE4nPLRMKWBFtYqoMVjHPVmJ5Mu7LlEKslNGioQzQaY9KkSQwbVkIkHCU/L48lS15g9epV9ZdKDRYa4TjN5EHArFwm3YqjgsutsXabwbrN4jniKHrzcE7skJUrV+Lz++TOEY5TSFRjtBhFaK58KQmtQXcVkTP0aYrOWMby7TqXTJ1Lh3w/r864miEn+LGDcdndY4fjnH9aN+69fgx/eWEdf3v1Q9S8gAx9JISjQcWJpuhf7Gb29y5odc6WUeelFGnFwqtPmTK13pkJK73//t/XkylScOni6qdv8HJmbBdaeFOmiOU4JJMmg09IM//XNrMnp0lXvsCatevYsOEd1qxZzZw5jzBx4o2EgiEMw0UkFuW005obR9aJRlPoRiHBWCG3PPAIH+2o4rypi3j5vit5Y+bVnDNlIZs+rKJ7Dy8LfnwZG3eU8t1HVkIgX1q28DSyBKkoWCKxU9I8OeVSCmUt+OgguAoGg3z5y6dz0UUXs3jxc+Tn57FmzRr++c9nGT/+itqt3PL9UxUvSv/j6Cq64ZIvyWdEKTnRpOTkzky8dzqvrvXh82QkQcTwHo9XWm9VdRUn9juRiRMnNbt5VnFwa7j5gX/x0acJ1G4dWbHtEGOnLcJj6Lw28ypGneTjiclfw+tyMWH6UlJo6NI7S9PN/F9GFyFmThrF6YOyLyA1oIEt8bLqooLJkyeTm5sjt60I2x588EFp4SIpqENTB2e7eqOdOAO7zy8wtRwR7Mo6NUaA2f9QeWG5jqpaJFNJ0mZaNuMIva+qqmLY0BIef/wJ6QeaGWKr7H0G/vjP1TyzbCdqYS6qZUO+j9UfCJIX8NwvvsGbD98st+PFdz/Dx2UmWp5barKMLhSpvljBKNec2487Lxv5WdO1iPq6hdzqDSFX3759ue6662U8LGLUnTs/Zt68J/H7fChiB9W+DPEC6hDodhFwEenELqKls9EUG1/AYP0HHh79B5x11mhycxr0VczZtUsXRo8+i7Fjx8oooiUcFcErt+5h2l/XyOK51NOMT0PJz2HNO/v5/cK3mXn7BdSEo5QdCgv3gYKBgompGGiOiiXqDD0CrdYZskHjJKOpRd522+0sXbqEiooKqc1z586lZ88eMpuri52d2ibFxkgfWo5uVmH4dKLxHH4zFyJJLw/cP4MexS2n7EdCmyXiYFWYq+9bQhIdXRMeVvoEGe868SQ9+hRw++UZsRfnay/99ipK+voxwykcVUd3TKw0eHWTedMuJC9w9Gdrgqi64l7TKp9Iie+8867asM2gsvIQGzduqPXytRLVgh7boXdQRXTkDfDwYhcbt3rxeRSSyXg277wZ2kywqip0K/RA2sRGlxYsdNWyNDQrzpPfP4cTuhbWT9S1KJelv7mSkj4eKQmOiJEjYWbedBol/bONd1uXiIaApHlcO27ceEpKhhEOh2W8qouCkrwgo9dNLVj0btjh9/B6NZZtDPDEEhVfjoZpW1jm4VlftmgzwUX5ARb/8gqG9snFDkdwdA1b0XFqarjnuhGcPbRvs7k7F+ax5NdXMfSEAqyySq4e24c7Lj092zUeAQ1niRmJONwkDcPgBz+YUp8I1Ft5Xc25iQXbyf0osc0oucNYW3Y+obAt6ygy8GlBTrJBmwkW6FyQy9JfXcGQPj6skHjrES48oxc/u2Z0q3N2Kcxh8b3juP6C3jx4+3+3F62ucNPSlhdO6Nxzz5NprEBjx9hUt9Oh9aSTYej7O9x5I2RzeB25TesW2eKoCBaWIrf+rybQv4tBB5/FnMmiKH7kSn+PjjnM+/nVdMg7+ni3MRKJuNz+kUiEaDTSqpVNmfJD3G4P1dXVcmxmfKzZeKt6LWrnG8FzNvFYBdFwiHDt+KMlOOuCe2vY8Wk5FZURzhzSXBraGx98sI0DB8qlvor6gzhZEAWflrBly2aqq2vQNHHmh7xm+PDh9bGxY8c59N50Cgfciubpzu7du2QqrBsZ3RYpeGs15COKWFvbVz+vsK0kqfgBPIHDS5L/KY45gjOuKl0bN///wXZEq1a2p+XZ46gSjfaAlaoisfthrJplOHYYxVWA0uEi/MW31JdK2wvRXb8nvecxPINm4enc1oLTkXFMEGxZESLv3oB6aCmKryuOqxglsoHUwbfxdLwI1de++i4+TROfPdiWyDr/uzgmJCK5fzGp9y7DyS/BP3QpilGEkygnWbkcV9HZ6J6u9U/tiHQ78gmKZsiD2MMhiviZYr+VrkZRdFTNmwlkaeGjSNkbJ8r9FlaqHN3V7bAPccRVZnQXOGl0f2+UJhJiJvbLj350XzGqKBC1gKMM0/67EJ8jSO1NhzHj+1HRpScXJymNyY2Xv0B49elEVg0jvPJUghsuJRXZIRdjWwlqNl1HZOttxErnEHqzP8l9i4hWLKV6xXAin8xueEl2iuCWG6le/w2ZvUU+XURk/Tji+56rH5Ooeovw+vOIrhlCZNVggqvOxIxul3+3kuUE35tEaNWpRNacSkT8W/p4kzQng2OCYKPjV7F9A3DFtpPc+FXC799BrGrFYQtOVC4nsXmC7FXzDLwfd5+pUPMKsa03Y9upTF0ithmtfA7mjqngKgRXR1yBE9Hi72LtnyMdmUA6tBll3zw0Q0FVfTiRD1Cr1kFyr/x7ono18U2XoNQsR+88DvcJ38FR/VgpYQg2ofdvhv1zcfW8Cd/AR8HXm9S2b5M49HIzyzsmNFj3FOMbsoj4x/egVL2KUvowqQNzSHa4gpyTZqG7O5Hc+wiqGsc7+EkM/ynyQSLJUtKlfyYd3YY751Q0zUtaVdD630eg6431PXRO4QVQ/QpmaAuuvJEkK1+UOZHR/SZ5H0XVsEW/Q60EpPfMQk8H0QY/ga/7t+QY74kyXyZ98E2UihfQet9JoN90+Tet8MvEVp2EdWABNPmc4pggWMCVMwRj6L9IBdeR2v8MWsVc1P1PkVBz8Z78EGaqHJ/uJ/bhD7EdI3P8E3tXGDRO8iCOkEAzBe7+eLtPRG2kuUaXcaQPvUj60DKMvJFYB19AyemLq/CcWourrWmIYy5h4bGtGIHeeLqMq7dIedSkKJix7bLpxK5+m+CGC6UIKFYCxXYgXnZsWnAdxGO680bKn3jhSKx3r8SJviN1UpyFWOIg1TcIBb+MlfF/CaWzD80/EMdOyN9pqlt+jYra4NTcHS8g7ekEla+QLBgOoXfRe09F02u7ezLcyaK9+Ecc2qOkUcSJRtPeGkV89Cd8ZhH4RCO46P0wUfNHoPibN4YfExacOLgCM/YR3u7j0fT8jMNLZj7BtTS/3PqqpxNWMIa3y6V4Cs6qfymWWYWmF2KZQSzxtaNoe21SFdHc3VA7XIJzcD7m9smg+zC6NlhnfVFN9iSLNrFhpA8+Rax8If7iW+VcsqdZpNi+/phpUNxdyR2YkQj5apy0jDaa4pgg2LEPkth6M07pb1F9A8EM4wRXYOHBVXwHKiruXncQrXyJxObLsDtdIy3IDK8hHammYNTKTKkyHUE2IDc6PqqDq8t44uWP4Qq9h150MUbOkAYuhJMU/NU6QeOE78jPgs2P7iIiHJeRgxl8H+9Jf8DVYSyJbldg7fsb4VQFSu5XUNJlJA88j6v/DALF1x7G8TFBsLtoLAyYgXVwIWZkC46ioRWci7vH9+ozK3f+mThDl5De9SvSFYvluZ5jdMLT69uyV8M2E+A+BXQhxs2DI1fBKGKF40hEt+Mt/lZ955GEuwfpQH90I9Md6co/DYb/m8TO6VjV60FNo7j7oopPgVFk30jcOwCz/BmsyGY0xYNWdA7uwkz3aWMcE4lGwzYzcdJBFEVDMfJbLX7a6WpZalTFmEYNiI6TaTYUCUZLkFLgWIddk9n+tkxgxHV1LV/1a0rXiMMwVKOg2XpE7O1YYRmtqLr41K05jimCP484JhKNzzO+ILid8QXB7Yz/AzsDaFPhx/VpAAAAAElFTkSuQmCC" alt="NP Service"><span>NP_Service<small>ใบเสนอราคาระบบไฟฟ้า</small></span></div>
   <nav id="nav"></nav>
   <div class="side-foot"><div id="acct"></div><div id="coName">พัฒนาโดย<br><b>นำพล บุญมีมาก</b></div></div>
@@ -145,6 +177,50 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 #toast.show{transform:translateX(-50%)}
 #toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
 </style>
+<style id="theme">
+:root{--circuit:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27220%27%20height%3D%27220%27%20viewBox%3D%270%200%20220%20220%27%20fill%3D%27none%27%3E%3Cg%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.07%27%20stroke-width%3D%271.2%27%3E%3Cpath%20d%3D%27M0%2040h60l20%2020h50M0%20120h40l24-24h70l16%2016h70M30%20220v-50l20-20h40v-40l20-20h60M150%200v50l-20%2020%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23f5b400%27%20fill-opacity%3D%27.22%27%3E%3Ccircle%20cx%3D%27130%27%20cy%3D%2760%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2764%27%20cy%3D%2796%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2790%27%20cy%3D%27150%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%2750%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%27220%27%20cy%3D%27112%27%20r%3D%271.8%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+.btn{border-radius:12px;background:var(--card);transition:transform .15s,box-shadow .2s,border-color .2s,filter .2s}
+.btn:hover{border-color:var(--brt);box-shadow:var(--sh)}
+.btn.pri{background:linear-gradient(135deg,#1272d4,#0a4f8f 60%,#083d70);border-color:#083d70;color:#fff;box-shadow:0 8px 18px -8px #0a4f8fe0}
+.btn.pri:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.volt{background:linear-gradient(135deg,#ffd548,#f5b400);border-color:#e0a400;color:#0b1b33;font-weight:700;box-shadow:0 10px 22px -10px #f5b400e6}
+.btn.volt:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.btn.volt svg,.btn.ghost svg{width:18px;height:18px}
+.btn.ghost{background:#ffffff1f;border-color:#ffffff47;color:#fff;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.btn.ghost:hover{background:#ffffff33;border-color:#fff}
+.top h1{letter-spacing:-.01em}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);border-color:light-dark(#e1e9f4,#1b2240)}
+.banner{position:relative;overflow:hidden;border-radius:22px;padding:clamp(20px,3.5vw,34px);margin-bottom:22px;color:#fff;background:var(--circuit),radial-gradient(70% 140% at 85% 20%,#1a80e2 0,transparent 60%),linear-gradient(120deg,#062a52,#0a4f8f 70%,#0f63b4);box-shadow:0 20px 44px -22px #0a3f7aaa}
+.banner::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#f5b400 30%,#ffe27a 50%,#f5b400 70%,transparent)}
+.bn-text{position:relative;z-index:1}
+.banner small{display:block;color:#bcd6f2;font-size:14px;margin-bottom:6px}
+.banner h1{font-size:clamp(26px,4vw,40px);color:#fff}
+.banner p{margin:8px 0 18px;color:#d7e8fa;max-width:44ch}
+.bn-art{position:absolute;right:clamp(-10px,2vw,36px);top:50%;transform:translateY(-50%);height:min(90%,230px);width:auto;pointer-events:none;filter:drop-shadow(0 0 22px #f5b4009e)}
+@media(max-width:700px){.bn-art{opacity:.2;right:-34px}}
+.kpis{gap:16px}
+.kpi{position:relative;overflow:hidden;background:var(--card);border:1px solid light-dark(#e1e9f4,#1b2240);box-shadow:var(--sh);border-radius:18px;padding:18px 20px 16px}
+.kpi>span:first-of-type{display:block;padding-right:46px}
+.kpi .ki{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:light-dark(#e8f1fb,#16305a);color:var(--brt)}
+.kpi .ki svg{width:20px;height:20px}
+.kpi.hero{border:0;color:#fff;background:var(--circuit),radial-gradient(90% 120% at 100% 0%,#2f95f2 0,transparent 55%),linear-gradient(135deg,#0b5cac,#073a70)}
+.kpi.hero .ki{background:#f5b40029;color:var(--volt)}
+.chart{background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),light-dark(#e6edf7,#1a2240) calc(25% - 1px),light-dark(#e6edf7,#1a2240) 25%);border-radius:8px}
+.bars div{border-radius:8px 8px 2px 2px}
+.bi{background:linear-gradient(180deg,#43a5ff,#0a4f8f)}
+.be{background:linear-gradient(180deg,#ffd84d,#f0a000)}
+.tabs button.on{background:var(--br);color:#fff;box-shadow:0 8px 16px -8px #0a4f8fe6}
+tbody tr.click:hover{background:light-dark(#f1f6fd,#141b36)}
+.chip{font-weight:600}
+dialog{border-radius:20px}
+dialog::backdrop{background:#04122ad9;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#login{z-index:70;background:var(--circuit),linear-gradient(160deg,#07294f 0 55%,#f5b400 55% 100%)}
+#login form{border-radius:22px;border-top:4px solid var(--volt)}
+#toast{border-radius:14px;border-left:4px solid var(--volt);box-shadow:0 16px 36px -12px #000b}
+#main.enter{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.card{padding:16px;border-radius:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.hero,.kpi:last-child{grid-column:1/-1}.kpi{padding:14px 14px 12px}.kpi b{font-size:22px}.kpi .ki{width:30px;height:30px;right:10px;top:10px;border-radius:10px}.kpi .ki svg{width:16px;height:16px}.kpi>span:first-of-type{padding-right:34px;font-size:13px}.kpi.hero>span:first-of-type{padding-right:40px}}
+</style>
 <dialog id="dlg"></dialog>
 <div id="toast"></div>
 <div id="stage" aria-hidden="true"></div>
@@ -164,7 +240,6 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 #acct button{margin-right:6px;background:#ffffff22;border:0;color:#fff;border-radius:8px;padding:4px 10px;margin-top:6px;min-height:32px}
 #acct .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#9fe09f}
 #acct .dot.busy{background:#f5c842}#acct .dot.err{background:#ff8a8a}#acct .dot.off{background:#b9d3ee}
-@media(max-width:900px){#acct{display:none}}
 </style>
 <div id="login"><form id="lf">
   <img src="" alt="NP Service" id="lfLogo">
@@ -287,10 +362,15 @@ function render(){
   m.innerHTML=({dashboard,quotations:()=>docList('QT'),invoices:()=>docList('IV'),receipts:()=>docList('RE'),expenses,contacts,products,tax,settings})[route]();
   if(route==='tax')drawTax();
 }
-function go(){const h=location.hash.slice(1);route=ROUTES.some(r=>r[0]===h)?h:'dashboard';tab='all';q='';render();window.scrollTo(0,0)}
+function go(){const h=location.hash.slice(1);route=ROUTES.some(r=>r[0]===h)?h:'dashboard';tab='all';q='';render();window.scrollTo(0,0);const mm=$('#main');mm.classList.remove('enter');void mm.offsetWidth;mm.classList.add('enter')}
 
 /* ---------- ภาพรวม ---------- */
 function monthKey(s){return s.slice(0,7)}
+const KI={
+ bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>',
+ recv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+ pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/></svg>',
+ quote:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8"/></svg>'};
 function dashboard(){
   const t=today(),[ty,tm]=t.split('-').map(Number);
   const months=[];for(let i=5;i>=0;i--){const d=new Date(ty,tm-1-i,1);months.push(d.getFullYear()+'-'+pad(d.getMonth()+1))}
@@ -302,14 +382,15 @@ function dashboard(){
   const ap=S.expenses.filter(e=>e.status==='unpaid').reduce((a,e)=>a+ecalc(e).net,0);
   const max=Math.max(1,...months.map(k=>Math.max(inc(k),exp(k))));
   const recent=[...S.docs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
-  return`<div class="top"><div><h1>สวัสดี ${esc(S.company.name)}</h1><p>ภาพรวมธุรกิจเดือน ${TM[tm-1]} ${ty+543}</p></div>
-  <div class="row"><button class="btn" data-new="IV">+ ใบแจ้งหนี้</button><button class="btn pri" data-new="QT">+ ใบเสนอราคาระบบไฟฟ้า</button></div></div>
+  return`<section class="banner"><div class="bn-text"><small>ภาพรวมธุรกิจ · ${TM[tm-1]} ${ty+543}</small><h1>สวัสดี ${esc(S.company.name)}</h1><p>ใบเสนอราคา ใบแจ้งหนี้ และบัญชี สำหรับงานติดตั้งไฟฟ้าและโซลาร์เซลล์</p>
+  <div class="row"><button class="btn volt" data-new="QT">${KI.bolt}สร้างใบเสนอราคา</button><button class="btn ghost" data-new="IV">+ ใบแจ้งหนี้</button></div></div>
+  <svg class="bn-art" viewBox="0 0 280 220" aria-hidden="true"><defs><linearGradient id="bgv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a800"/></linearGradient></defs><g fill="none" stroke="#fff" stroke-opacity=".16"><circle cx="150" cy="110" r="52"/><circle cx="150" cy="110" r="84"/><circle cx="150" cy="110" r="116" stroke-dasharray="3 7"/></g><path d="M160 8 78 124h56l-22 88 98-128h-58z" fill="url(#bgv)"/></svg></section>
   <p class="sample">แสดงข้อมูลตัวอย่าง ข้อมูลที่คุณบันทึกจะเก็บไว้ในเบราว์เซอร์นี้ <button data-reset>เริ่มใหม่ด้วยข้อมูลตัวอย่าง</button> <button data-wipe>ล้างข้อมูลทั้งหมด</button></p>
   <div class="kpis">
-   <div class="kpi hero"><span>กำไรเดือนนี้ (ก่อน VAT)</span><b>${I-E<0?'−':''}฿${money(Math.abs(I-E))}</b><span>รายรับ ฿${money(I)} · รายจ่าย ฿${money(E)}</span></div>
-   <div class="kpi"><span>ลูกหนี้ค้างรับ</span><b>฿${money(arSum)}</b><span>${ar.length} ใบ${over.length?` · <span style="color:var(--bad)">เกินกำหนด ${over.length} ใบ</span>`:''}</span></div>
-   <div class="kpi"><span>เจ้าหนี้ค้างจ่าย</span><b>฿${money(ap)}</b><span>${S.expenses.filter(e=>e.status==='unpaid').length} รายการ</span></div>
-   <div class="kpi"><span>ใบเสนอราคารออนุมัติ</span><b>${S.docs.filter(d=>d.type==='QT'&&d.status==='pending').length}</b><span>มูลค่า ฿${money(S.docs.filter(d=>d.type==='QT'&&d.status==='pending').reduce((a,d)=>a+calc(d).total,0))}</span></div>
+   <div class="kpi hero"><i class="ki">${KI.bolt}</i><span>กำไรเดือนนี้ (ก่อน VAT)</span><b>${I-E<0?'−':''}฿${money(Math.abs(I-E))}</b><span>รายรับ ฿${money(I)} · รายจ่าย ฿${money(E)}</span></div>
+   <div class="kpi"><i class="ki">${KI.recv}</i><span>ลูกหนี้ค้างรับ</span><b>฿${money(arSum)}</b><span>${ar.length} ใบ${over.length?` · <span style="color:var(--bad)">เกินกำหนด ${over.length} ใบ</span>`:''}</span></div>
+   <div class="kpi"><i class="ki">${KI.pay}</i><span>เจ้าหนี้ค้างจ่าย</span><b>฿${money(ap)}</b><span>${S.expenses.filter(e=>e.status==='unpaid').length} รายการ</span></div>
+   <div class="kpi"><i class="ki">${KI.quote}</i><span>ใบเสนอราคารออนุมัติ</span><b>${S.docs.filter(d=>d.type==='QT'&&d.status==='pending').length}</b><span>มูลค่า ฿${money(S.docs.filter(d=>d.type==='QT'&&d.status==='pending').reduce((a,d)=>a+calc(d).total,0))}</span></div>
   </div>
   <div class="grid2">
    <div class="card"><h2>รายรับเทียบรายจ่าย 6 เดือนล่าสุด</h2>
@@ -802,6 +883,43 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-chpw]'))pwForm(
 document.addEventListener('click',async e=>{if(e.target.closest('[data-logout]')){await sb.auth.signOut();user=null;snap=null;location.reload()}});
 
 start();
+}
+</script>
+<script>
+{
+const body=document.body,burger=document.getElementById('burger'),drawer=document.getElementById('drawer'),mq=matchMedia('(max-width:900px)');
+const lg=document.querySelector('.logo img'),ml=document.getElementById('mlogo');if(lg&&ml)ml.src=lg.src;
+const isOpen=()=>body.classList.contains('menu-open');
+function openMenu(){
+  if(!mq.matches)return;
+  body.classList.add('menu-open');burger.setAttribute('aria-expanded','true');burger.setAttribute('aria-label','ปิดเมนู');
+  setTimeout(()=>{const a=drawer.querySelector('nav a.on')||drawer.querySelector('nav a');if(a)a.focus({preventScroll:true})},80);
+}
+function closeMenu(back){
+  if(!isOpen())return;
+  body.classList.remove('menu-open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','เปิดเมนู');
+  if(back)burger.focus({preventScroll:true});
+}
+burger.addEventListener('click',()=>isOpen()?closeMenu(true):openMenu());
+document.getElementById('scrim').addEventListener('click',()=>closeMenu(true));
+document.getElementById('dclose').addEventListener('click',()=>closeMenu(true));
+drawer.addEventListener('click',e=>{if(e.target.closest('nav a'))closeMenu(false)});
+addEventListener('hashchange',()=>closeMenu(false));
+mq.addEventListener('change',()=>closeMenu(false));
+addEventListener('keydown',e=>{
+  if(!isOpen())return;
+  if(e.key==='Escape'){closeMenu(true);return}
+  if(e.key!=='Tab')return;
+  const f=[...drawer.querySelectorAll('a[href],button:not([disabled])')].filter(n=>n.offsetParent!==null);
+  if(!f.length)return;
+  const first=f[0],last=f[f.length-1];
+  if(!drawer.contains(document.activeElement)||(e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){
+    e.preventDefault();(e.shiftKey&&drawer.contains(document.activeElement)?last:first).focus();
+  }
+});
+let x0=null,y0=0;
+drawer.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+drawer.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=Math.abs(e.changedTouches[0].clientY-y0);x0=null;if(dx<-60&&dy<50)closeMenu(true)},{passive:true});
 }
 </script>
 </body>
