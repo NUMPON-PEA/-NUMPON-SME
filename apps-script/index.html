@@ -142,13 +142,12 @@ label.f input,label.f select,label.f textarea,.items input{min-height:44px;borde
     <a href="#products" data-r="products">สินค้า/บริการ</a>
   </nav>
   <button class="sync" id="sync" data-s="demo">โหมดทดลอง</button>
-  <button class="co" id="coBtn"><b id="coName"></b>ข้อมูลกิจการ และการเชื่อมต่อ</button>
+  <button class="co" id="coBtn"><b id="coName"></b>ข้อมูลกิจการ แก้ไข</button>
 </aside>
 <main id="main"></main>
 </div>
 <div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">เลิกทำ</button></div>
-<script src="config.js"></script>
 <script>
 {
 const KEY='bunchisai-v1';
@@ -196,17 +195,17 @@ function seed(){
  return{company:{name:'บริษัท ตัวอย่างดีไซน์ จำกัด',taxId:'0105566000000',addr:'88/8 ถ.พหลโยธิน แขวงสามเสนใน เขตพญาไท กรุงเทพฯ 10400',phone:'02-555-0000'},contacts:c,products:p,docs,expenses:ex};
 }
 /* ---- ชั้นข้อมูล: Google Sheets (ผ่าน Apps Script) หรือโหมดทดลองในเบราว์เซอร์ ---- */
-const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
-const lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
-const CFG={url:lsGet('bs-url')||(window.BUNCHISAI_CONFIG&&window.BUNCHISAI_CONFIG.apiUrl)||'',token:lsGet('bs-token')};
-const remote=()=>!!(CFG.url&&CFG.token);
+/* เปิดผ่าน Apps Script Web App = ใช้ Google Sheets, เปิดไฟล์ตรง ๆ = โหมดทดลอง */
+const GS=(typeof google!=='undefined'&&google.script&&google.script.run)?google.script.run:null;
+const remote=()=>!!GS;
+let SHEET={url:'',name:''};
 const TABLES=['contacts','products','docs','expenses'];
 const blank=()=>({company:{name:'กิจการของฉัน',taxId:'',addr:'',phone:''},contacts:[],products:[],docs:[],expenses:[]});
 let S=null,snap=null,chain=Promise.resolve(),failed=false;
-const api=async(body,cfg=CFG)=>{
- const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({...body,token:cfg.token})});
- if(!r.ok)throw new Error('HTTP '+r.status);
- const j=await r.json();if(!j.ok)throw new Error(j.error||'ไม่ทราบสาเหตุ');return j};
+const FN={load:'apiLoad',batch:'apiBatch',replaceAll:'apiReplaceAll'};
+const api=body=>new Promise((ok,no)=>{
+ const arg=body.action==='batch'?JSON.stringify(body.ops):body.action==='replaceAll'?JSON.stringify(body.data):'';
+ GS.withSuccessHandler(r=>{try{ok(JSON.parse(r))}catch(e){no(e)}}).withFailureHandler(e=>no(new Error(e&&e.message||String(e))))[FN[body.action]](arg)});
 const snapOf=()=>{const s={company:JSON.stringify(S.company)};TABLES.forEach(t=>s[t]=new Map(S[t].map(r=>[r.id,JSON.stringify(r)])));return s};
 const setSync=(st,msg)=>{const el=document.getElementById('sync');if(!el)return;el.dataset.s=st;el.textContent=msg};
 const showMode=()=>remote()?setSync(failed?'err':'ok',failed?'บันทึกไม่สำเร็จ แตะเพื่อลองใหม่':'เชื่อมต่อ Google Sheets'):setSync('demo','โหมดทดลอง เก็บในเบราว์เซอร์');
@@ -223,9 +222,9 @@ async function boot(){
  showMode();
  if(!remote()){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.docs)S=seed();render();return}
  S=null;cur='';main.innerHTML='<div class="empty">กำลังโหลดข้อมูลจาก Google Sheets…</div>';setSync('busy','กำลังโหลด…');
- try{const j=await api({action:'load'});const b=blank();S={...b,...j.data,company:{...b.company,...(j.data.company||{})}};snap=snapOf();failed=false;showMode();render()}
- catch(e){S=null;setSync('err','เชื่อมต่อไม่ได้');main.innerHTML=`<div class="empty">โหลดข้อมูลจาก Google Sheets ไม่สำเร็จ<br><small>${esc(e.message)}</small><br><br><button class="btn p" id="retry">ลองใหม่</button> <button class="btn" id="toSet">ตั้งค่าการเชื่อมต่อ</button></div>`;
-  $('#retry').onclick=boot;$('#toSet').onclick=()=>coEditor()}
+ try{const j=await api({action:'load'});const b=blank();SHEET={url:j.sheetUrl||'',name:j.sheetName||''};S={...b,...j.data,company:{...b.company,...(j.data.company||{})}};snap=snapOf();failed=false;showMode();render()}
+ catch(e){S=null;setSync('err','เชื่อมต่อไม่ได้');main.innerHTML=`<div class="empty">โหลดข้อมูลจาก Google Sheets ไม่สำเร็จ<br><small>${esc(e.message)}</small><br><br><button class="btn p" id="retry">ลองใหม่</button> </div>`;
+  $('#retry').onclick=boot}
 }
 
 const calc=d=>{const sub=d.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);const after=Math.max(0,sub-(+d.discount||0));const vat=d.vat?after*.07:0;const total=after+vat;const wht=after*(+d.wht||0)/100;return{sub,after,vat,total,wht,net:total-wht}};
@@ -258,6 +257,7 @@ function dashboard(){
  const qt=S.docs.filter(d=>d.type==='QT'&&d.status==='pending');
  main.innerHTML=`<div class="top"><div><h1>${tr>=te?'กำไร '+money(tr-te)+' บาท ใน 6 เดือน':'ขาดทุน '+money(te-tr)+' บาท ใน 6 เดือน'}</h1><p class="sub">ภาพรวม ณ ${thd(today)} · ${remote()?'ข้อมูลจาก Google Sheets':'โหมดทดลอง ข้อมูลตัวอย่าง'}</p></div>
  <button class="btn p" data-new="IV">+ สร้างใบแจ้งหนี้</button></div>
+ ${remote()&&!S.docs.length&&!S.contacts.length?'<div class="card" style="margin-bottom:20px;background:var(--lime);border-color:transparent"><h2>เริ่มต้นใช้งาน</h2><p style="margin:4px 0 12px">Sheet นี้ยังว่าง เริ่มจากเพิ่มลูกค้าในหน้าผู้ติดต่อ หรือใส่ข้อมูลตัวอย่างเพื่อทดลองก่อนก็ได้</p><a class="btn p" href="#contacts" style="text-decoration:none">เพิ่มลูกค้า</a> <button class="btn" id="firstRun">ใส่ข้อมูลตัวอย่าง</button></div>':''}
  <div class="kpis"><div class="kpi"><span>รายได้เดือนนี้ (ก่อน VAT)</span><b>${money(rev)}</b><small>จากใบแจ้งหนี้</small></div>
  <div class="kpi"><span>ค่าใช้จ่ายเดือนนี้</span><b>${money(exp)}</b><small>${S.expenses.filter(e=>e.date.startsWith(ym)).length} รายการ</small></div>
  <div class="kpi"><span>ลูกหนี้ค้างรับ</span><b>${money(arT)}</b><small>${ar.length} ใบ หลังหัก ณ ที่จ่าย</small></div>
@@ -268,6 +268,7 @@ function dashboard(){
  <div class="leg"><span><i></i>รายได้</span><span><i class="e"></i>ค่าใช้จ่าย</span></div></section>
  <section class="card"><h2>ต้องติดตาม</h2><p class="sub">ใบแจ้งหนี้รอชำระ และใบเสนอราคารออนุมัติ</p>
  <ul class="due">${[...ar.sort((a,b)=>a.due<b.due?-1:1),...qt].slice(0,7).map(d=>`<li class="rw" data-view="${d.id}" style="cursor:pointer"><span>${esc(contact(d.contactId).name)}</span><span class="num">${money(calc(d).net)}</span><small>${esc(d.no)} · ${d.type==='IV'?'ครบกำหนด '+thd(d.due):'เสนอ '+thd(d.date)}</small><span style="text-align:right">${tag(d)}</span></li>`).join('')||'<li>ไม่มีรายการค้าง</li>'}</ul></section></div>`;
+ const fr=$('#firstRun');if(fr)fr.onclick=coEditor;
 }
 
 function docList(type){
@@ -402,22 +403,16 @@ function coEditor(){
  const c=S?S.company:blank().company;
  open(`<h2>ข้อมูลกิจการ</h2><p class="sub" style="margin-top:-8px">แสดงบนหัวเอกสารทุกใบ</p><form id="of"><div class="fg"><label class="f">ชื่อกิจการ<input id="o-n" value="${esc(c.name)}" required></label><label class="f">เลขประจำตัวผู้เสียภาษี<input id="o-x" value="${esc(c.taxId)}"></label><label class="f">โทร<input id="o-p" value="${esc(c.phone)}"></label></div>
  <label class="f">ที่อยู่<textarea id="o-a" rows="2">${esc(c.addr)}</textarea></label>
- <h2 style="margin-top:22px;font-size:18px">เชื่อมต่อ Google Sheets</h2><p class="sub" style="margin-top:-10px;font-size:14px">ใส่ Web App URL และ TOKEN จาก Apps Script (ดูขั้นตอนใน README) เว้นว่างไว้เพื่อใช้โหมดทดลอง</p>
- <div class="fg"><label class="f">Web App URL<input id="o-url" value="${esc(CFG.url)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label><label class="f">TOKEN<input id="o-tok" type="password" value="${esc(CFG.token)}" autocomplete="off"></label></div>
- <div class="row" style="justify-content:flex-start;margin-top:0"><button type="button" class="btn s" id="test">ทดสอบการเชื่อมต่อ</button><span id="tres" style="align-self:center;font-size:14px"></span></div>
- <div class="row">${remote()?'<button type="button" class="btn d" id="push">ส่งข้อมูลโหมดทดลองขึ้น Sheet (แทนที่ทั้งหมด)</button>':'<button type="button" class="btn d" id="reset">ล้างข้อมูลกลับเป็นตัวอย่าง</button>'}<button type="button" class="btn" data-x>ยกเลิก</button><button class="btn p">บันทึก</button></div></form>`);
- const conf=()=>({url:$('#o-url').value.trim(),token:$('#o-tok').value.trim()});
+ <h2 style="margin-top:22px;font-size:18px">ฐานข้อมูล</h2><p class="sub" style="margin-top:-10px;font-size:14px">${remote()?`เก็บใน Google Sheets${SHEET.name?' “'+esc(SHEET.name)+'”':''}${SHEET.url?` · <a href="${esc(SHEET.url)}" target="_blank" rel="noopener" style="color:var(--g2)">เปิด Sheet</a>`:''}`:'โหมดทดลอง: ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น เปิดผ่าน Apps Script Web App เพื่อใช้ Google Sheets'}</p>
+ <div class="row">${remote()?'<button type="button" class="btn d" id="push">ใส่ข้อมูลตัวอย่างลง Sheet (แทนที่ทั้งหมด)</button>':'<button type="button" class="btn d" id="reset">ล้างข้อมูลกลับเป็นตัวอย่าง</button>'}<button type="button" class="btn" data-x>ยกเลิก</button><button class="btn p">บันทึก</button></div></form>`);
  dlg.onclick=async ev=>{const id=ev.target.id;
   if(id==='reset'){const old=S;S=seed();save();close();render();toast('รีเซ็ตเป็นข้อมูลตัวอย่างแล้ว',()=>{S=old})}
-  if(id==='test'){const r=$('#tres'),k=conf();if(!k.url||!k.token){r.textContent='ใส่ URL และ TOKEN ก่อน';return}r.textContent='กำลังทดสอบ…';try{await api({action:'ping'},k);r.textContent='✓ เชื่อมต่อสำเร็จ';r.style.color='var(--g2)'}catch(e){r.textContent='✗ '+e.message;r.style.color='var(--coralt)'}}
   if(id==='push'){const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยัน ข้อมูลใน Sheet จะถูกแทนที่';return}
-   let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.docs)d=seed();b.disabled=true;b.textContent='กำลังส่ง…';
-   try{await api({action:'replaceAll',data:d});close();toast('ส่งข้อมูลขึ้น Google Sheets แล้ว');boot()}catch(e){b.disabled=false;b.textContent='ส่งไม่สำเร็จ: '+e.message}}};
+   const d=seed();b.disabled=true;b.textContent='กำลังส่ง…';
+   try{await api({action:'replaceAll',data:d});close();toast('ใส่ข้อมูลตัวอย่างลง Google Sheets แล้ว');boot()}catch(e){b.disabled=false;b.textContent='ส่งไม่สำเร็จ: '+e.message}}};
  dlg.oninput=dlg.onchange=null;
- $('#of').onsubmit=ev=>{ev.preventDefault();const k=conf();const changed=k.url!==CFG.url||k.token!==CFG.token;
-  const co={name:$('#o-n').value.trim(),taxId:$('#o-x').value.trim(),phone:$('#o-p').value.trim(),addr:$('#o-a').value.trim()};
-  if(S&&!changed){S.company=co;save();close();render();toast('บันทึกข้อมูลกิจการแล้ว');return}
-  if(changed){lsSet('bs-url',k.url);lsSet('bs-token',k.token);CFG.url=k.url;CFG.token=k.token;close();toast(remote()?'เชื่อมต่อ Google Sheets แล้ว':'กลับสู่โหมดทดลอง');boot()}else close()};
+ $('#of').onsubmit=ev=>{ev.preventDefault();if(!S){close();return}
+  S.company={name:$('#o-n').value.trim(),taxId:$('#o-x').value.trim(),phone:$('#o-p').value.trim(),addr:$('#o-a').value.trim()};save();close();render();toast('บันทึกข้อมูลกิจการแล้ว')};
 }
 $('#coBtn').onclick=coEditor;
 

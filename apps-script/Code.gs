@@ -1,8 +1,12 @@
 /**
- * บัญชีใส — API ฝั่ง Google Sheets
- * วางไฟล์นี้ใน Extensions > Apps Script ของ Google Sheet ที่จะใช้เป็นฐานข้อมูล
- * 1) เลือกฟังก์ชัน setup แล้วกด Run (อนุญาตสิทธิ์) แล้วคัดลอก TOKEN จาก Execution log
- * 2) Deploy > New deployment > Web app : Execute as = Me, Who has access = Anyone
+ * บัญชีใส — ระบบบัญชีออนไลน์บน Google Apps Script + Google Sheets
+ *
+ * ไฟล์ในโปรเจกต์ Apps Script:
+ *   Code.gs     (ไฟล์นี้)
+ *   index.html  (หน้าเว็บ — สร้างไฟล์ HTML ชื่อ "index")
+ *
+ * ติดตั้ง: เปิด Google Sheet > Extensions > Apps Script > วางสองไฟล์ > รัน setup
+ *        > Deploy > New deployment > Web app
  */
 
 const SCHEMA = {
@@ -12,69 +16,86 @@ const SCHEMA = {
   expenses: ['id', 'no', 'date', 'vendor', 'category', 'amount', 'vat', 'status'],
   company: ['key', 'value']
 };
+const DATA_TABLES = ['contacts', 'products', 'docs', 'expenses'];
 const NUM = { price: 1, wht: 1, discount: 1, amount: 1 };
 const BOOL = { vat: 1 };
 const JSONF = { items: 1 };
 
-/** รันครั้งแรกครั้งเดียว: สร้างชีต หัวคอลัมน์ และ TOKEN */
-function setup() {
-  ensureSheets_();
-  const props = PropertiesService.getScriptProperties();
-  let t = props.getProperty('TOKEN');
-  if (!t) {
-    t = Utilities.getUuid().replace(/-/g, '');
-    props.setProperty('TOKEN', t);
-  }
-  Logger.log('TOKEN ของคุณคือ: ' + t);
-}
-
-/** สร้าง TOKEN ใหม่ (ใช้เมื่อ TOKEN เดิมรั่ว) */
-function rotateToken() {
-  PropertiesService.getScriptProperties().deleteProperty('TOKEN');
-  setup();
-}
+/* ---------- หน้าเว็บ ---------- */
 
 function doGet() {
-  return out_({ ok: true, app: 'bunchisai', message: 'API ทำงานปกติ ใช้ผ่านหน้าเว็บบัญชีใส' });
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('บัญชีใส ระบบบัญชีออนไลน์')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function doPost(e) {
-  try {
-    const body = JSON.parse(e.postData.contents);
-    const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
-    if (!token || body.token !== token) return out_({ ok: false, error: 'TOKEN ไม่ถูกต้อง' });
+/** เมนูใน Google Sheet */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('บัญชีใส')
+    .addItem('ตั้งค่าชีต (setup)', 'setup')
+    .addItem('ลิงก์เปิดแอป', 'showAppLink')
+    .addToUi();
+}
 
-    if (body.action === 'ping') return out_({ ok: true });
-    if (body.action === 'load') return out_({ ok: true, data: loadAll_() });
+function showAppLink() {
+  const url = ScriptApp.getService().getUrl();
+  const html = url
+    ? '<p style="font-family:sans-serif">เปิดแอปที่:<br><a href="' + url + '" target="_blank">' + url + '</a></p>'
+    : '<p style="font-family:sans-serif">ยังไม่ได้ Deploy เป็น Web app<br>ไปที่ Extensions &gt; Apps Script &gt; Deploy &gt; New deployment &gt; Web app</p>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(420).setHeight(140), 'บัญชีใส');
+}
 
-    const lock = LockService.getScriptLock();
-    lock.waitLock(30000);
-    try {
-      if (body.action === 'batch') {
-        (body.ops || []).forEach(apply_);
-        return out_({ ok: true, count: (body.ops || []).length });
-      }
-      if (body.action === 'replaceAll') {
-        replaceAll_(body.data || {});
-        return out_({ ok: true });
-      }
-    } finally {
-      lock.releaseLock();
-    }
-    return out_({ ok: false, error: 'ไม่รู้จักคำสั่ง ' + body.action });
-  } catch (err) {
-    return out_({ ok: false, error: String(err && err.message || err) });
-  }
+/** รันครั้งแรกครั้งเดียวจาก Sheet: สร้างชีตและจำว่าใช้ไฟล์ไหน */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
+  ensureSheets_();
+  Logger.log('ตั้งค่าเรียบร้อย: ' + ss_().getUrl());
+}
+
+/* ---------- API ที่หน้าเว็บเรียกผ่าน google.script.run (รับ/ส่งเป็น JSON string) ---------- */
+
+function apiLoad() {
+  const ss = ss_();
+  const data = {};
+  DATA_TABLES.forEach(function (t) { data[t] = readTable_(t); });
+  const company = {};
+  readTable_('company').forEach(function (r) { company[r.key] = r.value; });
+  data.company = company;
+  return JSON.stringify({ data: data, sheetUrl: ss.getUrl(), sheetName: ss.getName() });
+}
+
+function apiBatch(opsJson) {
+  const ops = JSON.parse(opsJson || '[]');
+  return withLock_(function () {
+    ops.forEach(apply_);
+    return JSON.stringify({ count: ops.length });
+  });
+}
+
+function apiReplaceAll(dataJson) {
+  const data = JSON.parse(dataJson || '{}');
+  return withLock_(function () {
+    replaceAll_(data);
+    return JSON.stringify({ ok: true });
+  });
 }
 
 /* ---------- ภายใน ---------- */
 
-function out_(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 
 function ss_() {
-  return SpreadsheetApp.getActiveSpreadsheet();
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('ยังไม่ได้รัน setup จาก Google Sheet');
+  return ss;
 }
 
 function ensureSheets_() {
@@ -83,7 +104,7 @@ function ensureSheets_() {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
     const h = SCHEMA[name];
-    // เก็บทุกช่องเป็นข้อความ กันวันที่/เลขผู้เสียภาษีที่ขึ้นต้นด้วย 0 ถูกแปลง
+    // เก็บทุกช่องเป็นข้อความ กันวันที่และเลขผู้เสียภาษีที่ขึ้นต้นด้วย 0 ถูกแปลง
     sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
     sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold');
     sh.setFrozenRows(1);
@@ -129,15 +150,6 @@ function readTable_(name) {
     });
 }
 
-function loadAll_() {
-  const data = {};
-  ['contacts', 'products', 'docs', 'expenses'].forEach(function (t) { data[t] = readTable_(t); });
-  const company = {};
-  readTable_('company').forEach(function (r) { company[r.id || r.key] = r.value; });
-  data.company = company;
-  return data;
-}
-
 function findRow_(sh, id) {
   const last = sh.getLastRow();
   if (last < 2) return -1;
@@ -155,8 +167,7 @@ function writeRows_(sh, rowIndex, rows) {
 function upsert_(name, row) {
   if (!row || !row.id) throw new Error('ข้อมูลไม่มี id');
   const sh = sheet_(name);
-  const h = SCHEMA[name];
-  const cells = h.map(function (k) { return toCell_(k, row[k]); });
+  const cells = SCHEMA[name].map(function (k) { return toCell_(k, row[k]); });
   let r = findRow_(sh, row.id);
   if (r < 0) r = sh.getLastRow() + 1;
   writeRows_(sh, r, [cells]);
@@ -180,12 +191,12 @@ function apply_(op) {
   if (op.op === 'upsert') return upsert_(op.table, op.row);
   if (op.op === 'remove') return remove_(op.table, op.id);
   if (op.op === 'company') return writeCompany_(op.row);
-  throw new Error('ไม่รู้จัก op ' + op.op);
+  throw new Error('ไม่รู้จักคำสั่ง ' + op.op);
 }
 
 function replaceAll_(data) {
   ensureSheets_();
-  ['contacts', 'products', 'docs', 'expenses'].forEach(function (t) {
+  DATA_TABLES.forEach(function (t) {
     const sh = sheet_(t);
     const h = SCHEMA[t];
     const last = sh.getLastRow();
