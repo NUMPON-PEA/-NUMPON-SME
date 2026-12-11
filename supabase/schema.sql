@@ -40,6 +40,10 @@ create table if not exists public.products (
   name       text not null,
   unit       text,
   price      numeric(14,2) not null default 0,
+  buy_price  numeric(14,2) not null default 0,   -- ต้นทุน
+  category   text,
+  description text,
+  barcode    text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -92,6 +96,12 @@ create table if not exists public.expenses (
 -- ---------- ดัชนี ----------
 create index if not exists contacts_owner_idx on public.contacts(owner_id);
 create index if not exists products_owner_idx on public.products(owner_id);
+create index if not exists products_owner_name_idx on public.products(owner_id, name);
+-- โปรเจกต์ที่สร้างก่อนมีคอลัมน์เหล่านี้
+alter table public.products add column if not exists buy_price numeric(14,2) not null default 0;
+alter table public.products add column if not exists category text;
+alter table public.products add column if not exists description text;
+alter table public.products add column if not exists barcode text;
 create index if not exists docs_owner_date_idx on public.docs(owner_id, date desc);
 create index if not exists docs_contact_idx on public.docs(contact_id);
 create index if not exists expenses_owner_date_idx on public.expenses(owner_id, date desc);

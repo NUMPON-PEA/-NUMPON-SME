@@ -347,7 +347,7 @@ function openEditor(type,id){
     ${E.type==='QT'?`<label class="f">ยืนราคาถึง<input type="date" id="e-due" value="${E.due||addDays(E.date,30)}"></label>`:''}
    </div>
    <div class="scroll"><table class="it" style="min-width:640px"><thead><tr><th style="width:36%">รายการ</th><th>จำนวน</th><th>หน่วย</th><th>ราคา/หน่วย</th><th>ส่วนลด</th><th class="n">จำนวนเงิน</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
-   <div class="row" style="margin-top:8px"><select id="pick" class="btn sm" style="max-width:280px"><option value="">+ เพิ่มจากสินค้า/บริการ</option>${S.products.map(p=>`<option value="${p.id}">${esc(p.code)} ${esc(p.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-addrow>+ เพิ่มบรรทัดว่าง</button></div>
+   <div class="row" style="margin-top:8px"><input id="pick" list="plist" class="search" style="width:min(460px,100%)" placeholder="+ พิมพ์ค้นหาสินค้า/บริการ (${S.products.length} รายการ)" autocomplete="off"><datalist id="plist">${pickOpts()}</datalist><button type="button" class="btn sm" data-addrow>+ เพิ่มบรรทัดว่าง</button></div>
    <div class="fg" style="margin-top:18px">
     <label class="chk"><input type="checkbox" id="e-vat" ${E.vat?'checked':''}>คิดภาษีมูลค่าเพิ่ม 7% (ราคาไม่รวม VAT)</label>
     <label class="f">หัก ณ ที่จ่าย<select id="e-wht">${[[0,'ไม่หัก'],[1,'1% ค่าขนส่ง'],[2,'2% ค่าโฆษณา'],[3,'3% ค่าบริการ'],[5,'5% ค่าเช่า']].map(([v,t])=>`<option value="${v}" ${+E.wht===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -505,18 +505,32 @@ function ctForm(id){
    <label class="f" style="grid-column:1/-1">ที่อยู่<textarea name="addr">${esc(c.addr)}</textarea></label>`,
    f=>{const o={...c,...f};if(id)S.contacts[S.contacts.findIndex(x=>x.id===id)]=o;else{o.id=uid();S.contacts.push(o)}},id&&!S.docs.some(d=>d.contactId===id)&&!S.expenses.some(e=>e.vendorId===id)?['contacts',id]:null);
 }
+let pq='',PICK=new Map();
+function pickOpts(){
+  PICK=new Map();
+  return S.products.map(p=>{let l=p.name+(p.code&&p.code!==p.name?` [${p.code}]`:'')+(+p.price?` ฿${money(p.price)}`:'');let k=l,n=2;while(PICK.has(k))k=l+` (${n++})`;PICK.set(k,p.id);return`<option value="${esc(k)}">`}).join('');
+}
 function products(){
-  return`<div class="top"><div><h1>สินค้า/บริการ</h1><p>รายการที่ใช้บ่อย เลือกใส่เอกสารได้ทันที</p></div><button class="btn pri" data-pd="">+ เพิ่มสินค้า/บริการ</button></div>
-  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>รหัส</th><th>ชื่อ</th><th>หน่วย</th><th class="n">ราคาขาย</th></tr></thead><tbody>${S.products.map(p=>`<tr class="click" data-pd="${p.id}"><td>${esc(p.code)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.unit)}</td><td class="n">฿${money(p.price)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">ยังไม่มีสินค้า</td></tr>'}</tbody></table></div>`;
+  return`<div class="top"><div><h1>สินค้า/บริการ</h1><p>${S.products.length} รายการ · ราคาขายไม่รวม VAT</p></div><button class="btn pri" data-pd="">+ เพิ่มสินค้า/บริการ</button></div>
+  <div class="row" style="margin-bottom:12px"><input class="search" id="pq" type="search" placeholder="ค้นหาชื่อ รหัส หรือหมวด" value="${esc(pq)}"></div>
+  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>รหัส</th><th>ชื่อ</th><th>หน่วย</th><th class="n">ต้นทุน</th><th class="n">ราคาขาย</th><th class="n">กำไร</th></tr></thead><tbody id="prow">${prodRows()}</tbody></table></div>`;
+}
+function prodRows(){
+  const s=pq.trim().toLowerCase();
+  const L=s?S.products.filter(p=>(p.name+' '+p.code+' '+(p.cat||'')).toLowerCase().includes(s)):S.products;
+  if(!L.length)return`<tr><td colspan="6" class="empty">${s?'ไม่พบสินค้า':'ยังไม่มีสินค้า'}</td></tr>`;
+  return L.map(p=>{const m=+p.price&&+p.buyPrice?Math.round((p.price-p.buyPrice)/p.price*100):null;return`<tr class="click" data-pd="${p.id}"><td>${esc(p.code)}</td><td><b>${esc(p.name)}</b>${p.cat?`<br><span class="muted" style="font-size:13px">${esc(p.cat)}</span>`:''}</td><td>${esc(p.unit)}</td><td class="n">${+p.buyPrice?money(p.buyPrice):'-'}</td><td class="n">${+p.price?'฿'+money(p.price):'<span class="chip c-pending">ยังไม่ตั้งราคา</span>'}</td><td class="n">${m==null?'-':`<span style="color:${m<0?'var(--bad)':'inherit'}">${m}%</span>`}</td></tr>`}).join('');
 }
 function pdForm(id){
-  const p=S.products.find(x=>x.id===id)||{code:'',name:'',unit:'ชิ้น',price:''};
+  const p=S.products.find(x=>x.id===id)||{code:'',name:'',unit:'ชิ้น',price:'',buyPrice:0,cat:''};
   form(id?'แก้ไขสินค้า/บริการ':'เพิ่มสินค้า/บริการ',`
    <label class="f">รหัส<input name="code" value="${esc(p.code)}"></label>
    <label class="f">ชื่อ<input name="name" value="${esc(p.name)}" required></label>
    <label class="f">หน่วย<input name="unit" value="${esc(p.unit)}"></label>
-   <label class="f">ราคาขาย (ไม่รวม VAT)<input name="price" type="number" step="any" min="0" value="${p.price}" required></label>`,
-   f=>{const o={...p,...f,price:+f.price};if(id)S.products[S.products.findIndex(x=>x.id===id)]=o;else{o.id=uid();S.products.push(o)}},id?['products',id]:null);
+   <label class="f">ราคาขาย (ไม่รวม VAT)<input name="price" type="number" step="any" min="0" value="${p.price}" required></label>
+   <label class="f">ต้นทุน (ราคาซื้อ ไม่รวม VAT)<input name="buyPrice" type="number" step="any" min="0" value="${p.buyPrice||0}"></label>
+   <label class="f">หมวดหมู่<input name="cat" value="${esc(p.cat||'')}"></label>`,
+   f=>{const o={...p,...f,price:+f.price,buyPrice:+f.buyPrice||0};if(id)S.products[S.products.findIndex(x=>x.id===id)]=o;else{o.id=uid();S.products.push(o)}},id?['products',id]:null);
 }
 let onSave=null;
 function form(title,fields,fn,del){
@@ -581,13 +595,15 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='q'){q=t.value;$('#rows').innerHTML=docRows();return}
+  if(t.id==='pq'){pq=t.value;$('#prow').innerHTML=prodRows();return}
+  if(t.id==='pick'&&PICK.has(t.value)){t.dispatchEvent(new Event('change',{bubbles:true}));return}
   if(t.dataset.f&&E){const it=E.items[+t.dataset.i],f=t.dataset.f;it[f]=['qty','price','disc'].includes(f)?(+t.value||0):t.value;const c=$('#lt'+t.dataset.i);if(c)c.textContent=money(it.qty*it.price-it.disc);drawTot()}
   if(t.id==='e-vat'){E.vat=t.checked;drawTot()}
   if(t.id==='e-wht'){E.wht=+t.value;drawTot()}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='pick'&&t.value){const p=S.products.find(x=>x.id===t.value);const blank=E.items.findIndex(i=>!i.name);const row={name:p.name,unit:p.unit,qty:1,price:p.price,disc:0};if(blank>=0)E.items[blank]=row;else E.items.push(row);drawItems();t.value=''}
+  if(t.id==='pick'&&PICK.has(t.value)){const p=S.products.find(x=>x.id===PICK.get(t.value));const blank=E.items.findIndex(i=>!i.name);const row={name:p.name,unit:p.unit,qty:1,price:p.price,disc:0};if(blank>=0)E.items[blank]=row;else E.items.push(row);drawItems();t.value=''}
   if(t.id==='taxM'){taxM=t.value||today().slice(0,7);drawTax()}
 });
 document.addEventListener('submit',e=>{
@@ -606,11 +622,11 @@ let user=null,snap=null,syncT=null,syncing=false,again=false,syncState='ok';
 const DEF_CO={name:'NP Service',taxId:'',branch:'สำนักงานใหญ่',addr:'',phone:'',email:''};
 const MAP={
   contacts:{id:'id',type:'type',name:'name',taxId:'tax_id',branch:'branch',addr:'addr',phone:'phone',email:'email'},
-  products:{id:'id',code:'code',name:'name',unit:'unit',price:'price'},
+  products:{id:'id',code:'code',name:'name',unit:'unit',price:'price',buyPrice:'buy_price',cat:'category',desc:'description',barcode:'barcode'},
   docs:{id:'id',type:'type',no:'no',date:'date',due:'due',contactId:'contact_id',project:'project',items:'items',vat:'vat',wht:'wht',status:'status',note:'note',ref:'ref'},
   expenses:{id:'id',no:'no',date:'date',vendorId:'vendor_id',cat:'cat',desc:'description',amount:'amount',vat:'vat',wht:'wht',status:'status'}};
 const COMAP={name:'name',taxId:'tax_id',branch:'branch',addr:'addr',phone:'phone',email:'email'};
-const NUM=new Set(['price','wht','amount']),DATE=new Set(['date','due']);
+const NUM=new Set(['price','wht','amount','buyPrice']),DATE=new Set(['date','due']);
 function toRow(coll,o){
   const m=MAP[coll],r={owner_id:user.id};
   for(const k in m){let v=o[k];if(DATE.has(k)&&!v)v=null;if(v===undefined)v=null;if(NUM.has(k))v=+v||0;r[m[k]]=v}
