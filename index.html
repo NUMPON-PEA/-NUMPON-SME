@@ -156,20 +156,26 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 #login h1{font-size:26px;text-align:center}
 #login p{margin:0;color:var(--mut);text-align:center;font-size:14px}
 #login .msg{min-height:20px;color:var(--bad);font-size:14px;text-align:center}
+#login .msg.ok{color:var(--brt)}
+#login [hidden]{display:none!important}
+#login .btn{justify-content:center}
 #login .alt{border:0;background:none;color:var(--brt);text-decoration:underline;min-height:40px}
 #acct{margin-bottom:12px;font-size:12px;line-height:1.5;word-break:break-all}
-#acct button{background:#ffffff22;border:0;color:#fff;border-radius:8px;padding:4px 10px;margin-top:6px;min-height:32px}
+#acct button{margin-right:6px;background:#ffffff22;border:0;color:#fff;border-radius:8px;padding:4px 10px;margin-top:6px;min-height:32px}
 #acct .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#9fe09f}
 #acct .dot.busy{background:#f5c842}#acct .dot.err{background:#ff8a8a}#acct .dot.off{background:#b9d3ee}
 @media(max-width:900px){#acct{display:none}}
 </style>
 <div id="login"><form id="lf">
   <img src="" alt="NP Service" id="lfLogo">
-  <h1>NP_Service</h1><p>ระบบใบเสนอราคาระบบไฟฟ้า · NUMPON-SME</p>
-  <label class="f">อีเมล<input name="email" type="email" autocomplete="email" required></label>
-  <label class="f">รหัสผ่าน<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+  <h1>NP_Service</h1><p id="lsub">ระบบใบเสนอราคาระบบไฟฟ้า · NUMPON-SME</p>
+  <label class="f" id="w-email">อีเมล<input name="email" type="email" autocomplete="email" required></label>
+  <label class="f" id="w-pw">รหัสผ่าน<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+  <label class="f" id="w-np" hidden>รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)<input name="newpw" type="password" autocomplete="new-password" minlength="6" required disabled></label>
+  <label class="f" id="w-np2" hidden>ยืนยันรหัสผ่านใหม่<input name="newpw2" type="password" autocomplete="new-password" minlength="6" required disabled></label>
   <div class="msg" id="lmsg"></div>
   <button class="btn pri" id="lbtn">เข้าสู่ระบบ</button>
+  <button type="button" class="alt" id="lforgot">ลืมรหัสผ่าน?</button>
   <button type="button" class="alt" id="lalt">ยังไม่มีบัญชี? สมัครใช้งาน</button>
 </form></div>
 
@@ -581,7 +587,7 @@ function settings(){
   return`<div class="top"><div><h1>ตั้งค่ากิจการ</h1><p>ข้อมูลนี้จะแสดงบนหัวเอกสารทุกใบ</p></div></div>
   <form id="sf" class="card" style="max-width:820px"><div class="fg">
   ${[['name','ชื่อกิจการ'],['taxId','เลขประจำตัวผู้เสียภาษี'],['branch','สาขา'],['phone','โทรศัพท์'],['email','อีเมล']].map(([k,t])=>`<label class="f">${t}<input name="${k}" value="${esc(c[k])}"></label>`).join('')}
-  <label class="f" style="grid-column:1/-1">ที่อยู่<textarea name="addr">${esc(c.addr)}</textarea></label></div><button class="btn pri">บันทึกการตั้งค่า</button></form>`;
+  <label class="f" style="grid-column:1/-1">ที่อยู่<textarea name="addr">${esc(c.addr)}</textarea></label></div><button class="btn pri">บันทึกการตั้งค่า</button></form>${cloud&&user?`<div class="card" style="max-width:820px;margin-top:18px"><h2>บัญชีผู้ใช้</h2><p class="muted" style="margin:0 0 14px">เข้าสู่ระบบด้วย <b>${esc(user.email||'')}</b></p><button class="btn" data-chpw>เปลี่ยนรหัสผ่าน</button></div>`:''}`;
 }
 
 /* ---------- toast & undo ---------- */
@@ -635,14 +641,18 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='ef')saveDoc(e.submitter?.value||'final');
   else if(f.id==='gf'){const o=Object.fromEntries(new FormData(f));onSave(o);save();dlg.close();render();toast('บันทึกแล้ว')}
+  else if(f.id==='pf')changePw(f);
   else if(f.id==='sf'){Object.assign(S.company,Object.fromEntries(new FormData(f)));save();render();toast('บันทึกการตั้งค่าแล้ว')}
 });
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 window.addEventListener('hashchange',go);
 /* ---------- Supabase: ล็อกอิน + ซิงก์ข้อมูล ---------- */
+const RECOVERY=/type=recovery/.test(location.hash),LINKERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
+let recovering=RECOVERY;
 const CFG=window.NP_CONFIG||{};
 const cloud=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase&&!/YOUR-PROJECT/.test(CFG.SUPABASE_URL));
 const sb=cloud?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')recovering=true});
 let user=null,snap=null,syncT=null,syncing=false,again=false,syncState='ok';
 const DEF_CO={name:'NP Service',taxId:'',branch:'สำนักงานใหญ่',addr:'',phone:'',email:''};
 const MAP={
@@ -706,34 +716,89 @@ function drawAcct(){
   if(!cloud){a.innerHTML='<span class="dot off"></span>โหมดออฟไลน์ (เก็บในเบราว์เซอร์)';return}
   if(!user){a.innerHTML='';return}
   const t={ok:'ซิงก์กับ Supabase แล้ว',busy:'กำลังบันทึก...',err:'บันทึกไม่สำเร็จ กำลังลองใหม่'}[syncState];
-  a.innerHTML=`<span class="dot ${syncState==='ok'?'':syncState}"></span>${t}<br>${esc(user.email||'')}<br><button data-logout>ออกจากระบบ</button>`;
+  a.innerHTML=`<span class="dot ${syncState==='ok'?'':syncState}"></span>${t}<br>${esc(user.email||'')}<br><button data-chpw>เปลี่ยนรหัสผ่าน</button><button data-logout>ออกจากระบบ</button>`;
 }
-let signup=false;
-function showLogin(msg){
-  $('#lfLogo').src=LOGO;$('#login').classList.add('show');$('#lmsg').textContent=msg||'';
-  $('#lbtn').textContent=signup?'สมัครใช้งาน':'เข้าสู่ระบบ';
-  $('#lalt').textContent=signup?'มีบัญชีแล้ว? เข้าสู่ระบบ':'ยังไม่มีบัญชี? สมัครใช้งาน';
+let mode='login';
+const MODES={
+  login:{btn:'เข้าสู่ระบบ',show:['email','pw'],alt:'ยังไม่มีบัญชี? สมัครใช้งาน',forgot:true,sub:'ระบบใบเสนอราคาระบบไฟฟ้า · NUMPON-SME'},
+  signup:{btn:'สมัครใช้งาน',show:['email','pw'],alt:'มีบัญชีแล้ว? เข้าสู่ระบบ',forgot:false,sub:'สร้างบัญชีใหม่'},
+  forgot:{btn:'ส่งลิงก์ตั้งรหัสผ่านใหม่',show:['email'],alt:'กลับไปเข้าสู่ระบบ',forgot:false,sub:'กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้'},
+  recover:{btn:'บันทึกรหัสผ่านใหม่',show:['np','np2'],alt:null,forgot:false,sub:'ตั้งรหัสผ่านใหม่สำหรับบัญชีของคุณ'}};
+function thaiErr(e){
+  const m=(e&&e.message)||String(e);
+  if(/Invalid login/i.test(m))return'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+  if(/different from the old|same password/i.test(m))return'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม';
+  if(/at least \d+ char|weak/i.test(m))return'รหัสผ่านสั้นเกินไป (อย่างน้อย 6 ตัวอักษร)';
+  if(/rate limit|too many|after \d+ second|security purposes/i.test(m))return'ขอบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
+  if(/Email not confirmed/i.test(m))return'ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ในอีเมลก่อน';
+  return m;
+}
+function showLogin(msg,ok){
+  const M=MODES[mode];
+  $('#lfLogo').src=LOGO;$('#login').classList.add('show');
+  const lm=$('#lmsg');lm.textContent=msg||'';lm.classList.toggle('ok',!!ok);
+  $('#lsub').textContent=M.sub;$('#lbtn').textContent=M.btn;
+  for(const k of ['email','pw','np','np2']){const on=M.show.includes(k);$('#w-'+k).hidden=!on;$('#w-'+k).querySelector('input').disabled=!on}
+  $('#lforgot').hidden=!M.forgot;$('#lalt').hidden=!M.alt;if(M.alt)$('#lalt').textContent=M.alt;
 }
 async function start(){
   if(!cloud){S=load();if(!S||!S.docs){S=seed();saveLocal()}go();return}
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){S={company:{...DEF_CO},contacts:[],products:[],docs:[],expenses:[]};showLogin();return}
+  S={company:{...DEF_CO},contacts:[],products:[],docs:[],expenses:[]};
+  if(recovering&&session){mode='recover';showLogin();return}
+  if(!session){if(LINKERR&&mode==='login'&&!window.__linkErrShown){window.__linkErrShown=1;history.replaceState(null,'',location.pathname+location.search);showLogin('ลิงก์หมดอายุหรือถูกใช้ไปแล้ว กรุณากด "ลืมรหัสผ่าน?" เพื่อขอลิงก์ใหม่')}else showLogin();return}
   user=session.user;
   try{await pull()}catch(e){console.error(e);showLogin('โหลดข้อมูลไม่สำเร็จ: '+(e.message||e)+' (ตรวจว่ารัน schema.sql แล้ว)');return}
   $('#login').classList.remove('show');go();
 }
-$('#lalt').addEventListener('click',()=>{signup=!signup;showLogin()});
+$('#lalt').addEventListener('click',()=>{mode=mode==='login'?'signup':'login';showLogin()});
+$('#lforgot').addEventListener('click',()=>{const em=$('#lf [name=email]').value;mode='forgot';showLogin();$('#lf [name=email]').value=em});
 $('#lf').addEventListener('submit',async e=>{
   e.preventDefault();e.stopPropagation();
-  const f=Object.fromEntries(new FormData(e.target));$('#lbtn').disabled=true;$('#lmsg').textContent='';
+  const f=Object.fromEntries(new FormData(e.target)),b=$('#lbtn');b.disabled=true;$('#lmsg').textContent='';
   try{
-    const r=signup?await sb.auth.signUp({email:f.email,password:f.password}):await sb.auth.signInWithPassword({email:f.email,password:f.password});
+    if(mode==='forgot'){
+      const r=await sb.auth.resetPasswordForEmail(f.email,{redirectTo:location.origin+location.pathname});
+      if(r.error)throw r.error;
+      mode='login';showLogin('ถ้าอีเมลนี้มีบัญชี ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้ ตรวจกล่องจดหมาย (รวมถึงจดหมายขยะ) ลิงก์ใช้ได้ 1 ชั่วโมง',true);return;
+    }
+    if(mode==='recover'){
+      if(f.newpw!==f.newpw2)throw new Error('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+      const r=await sb.auth.updateUser({password:f.newpw});if(r.error)throw r.error;
+      recovering=false;history.replaceState(null,'',location.pathname+location.search);mode='login';
+      e.target.reset();await start();toast('ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว');return;
+    }
+    const r=mode==='signup'?await sb.auth.signUp({email:f.email,password:f.password}):await sb.auth.signInWithPassword({email:f.email,password:f.password});
     if(r.error)throw r.error;
-    if(signup&&!r.data.session){signup=false;showLogin('สมัครแล้ว กรุณายืนยันอีเมลจากกล่องจดหมาย แล้วเข้าสู่ระบบ');return}
+    if(mode==='signup'&&!r.data.session){mode='login';showLogin('สมัครแล้ว กรุณายืนยันอีเมลจากกล่องจดหมาย แล้วเข้าสู่ระบบ',true);return}
     await start();
-  }catch(err){$('#lmsg').textContent=/Invalid login/i.test(err.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':err.message}
-  finally{$('#lbtn').disabled=false}
+  }catch(err){$('#lmsg').textContent=thaiErr(err)}
+  finally{b.disabled=false}
 },true);
+/* ---------- เปลี่ยนรหัสผ่าน (ล็อกอินอยู่) ---------- */
+function pwForm(){
+  dlg.innerHTML=`<form id="pf"><div class="dh"><h2>เปลี่ยนรหัสผ่าน</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db"><div class="fg" style="grid-template-columns:minmax(0,1fr)">
+   <label class="f">รหัสผ่านปัจจุบัน<input name="cur" type="password" autocomplete="current-password" required></label>
+   <label class="f">รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)<input name="n1" type="password" autocomplete="new-password" minlength="6" required></label>
+   <label class="f">ยืนยันรหัสผ่านใหม่<input name="n2" type="password" autocomplete="new-password" minlength="6" required></label>
+  </div><div id="pmsg" style="color:var(--bad);min-height:22px;font-size:14px" role="alert"></div></div>
+  <div class="df"><button type="button" class="btn" data-close>ยกเลิก</button><button class="btn pri" id="pbtn">เปลี่ยนรหัสผ่าน</button></div></form>`;
+  if(!dlg.open)dlg.showModal();
+}
+async function changePw(f){
+  const v=Object.fromEntries(new FormData(f)),m=$('#pmsg'),b=$('#pbtn');m.textContent='';
+  if(v.n1!==v.n2){m.textContent='รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน';return}
+  if(v.n1===v.cur){m.textContent='รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม';return}
+  b.disabled=true;
+  try{
+    const a=await sb.auth.signInWithPassword({email:user.email,password:v.cur});
+    if(a.error)throw new Error(/Invalid login/i.test(a.error.message)?'รหัสผ่านปัจจุบันไม่ถูกต้อง':a.error.message);
+    const r=await sb.auth.updateUser({password:v.n1});if(r.error)throw r.error;
+    dlg.close();toast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+  }catch(err){m.textContent=thaiErr(err)}
+  finally{b.disabled=false}
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-chpw]'))pwForm()});
 document.addEventListener('click',async e=>{if(e.target.closest('[data-logout]')){await sb.auth.signOut();user=null;snap=null;location.reload()}});
 
 start();
