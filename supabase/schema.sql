@@ -129,6 +129,7 @@ end $$;
 -- ---------- คลังสินค้า ----------
 alter table public.products add column if not exists track boolean not null default false;      -- นับสต็อกสินค้านี้
 alter table public.products add column if not exists min_stock numeric(14,3) not null default 0; -- จุดสั่งซื้อขั้นต่ำ
+alter table public.products add column if not exists aliases jsonb not null default '[]';      -- ชื่อที่เคยเห็นในบิลของผู้จำหน่าย (ผูกกับสินค้านี้)
 alter table public.expenses add column if not exists items jsonb not null default '[]';         -- สินค้าที่ซื้อเข้าคลัง [{pid,name,qty,cost}]
 
 -- ความเคลื่อนไหวสต็อกที่บันทึกเอง: นำเข้า (import) / ปรับยอด (adjust)

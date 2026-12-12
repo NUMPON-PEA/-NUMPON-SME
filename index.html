@@ -221,7 +221,7 @@ dialog::backdrop{background:#04122ad9;-webkit-backdrop-filter:blur(3px);backdrop
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:600px){.card{padding:16px;border-radius:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.hero,.kpi:last-child{grid-column:1/-1}.kpi{padding:14px 14px 12px}.kpi b{font-size:22px}.kpi .ki{width:30px;height:30px;right:10px;top:10px;border-radius:10px}.kpi .ki svg{width:16px;height:16px}.kpi>span:first-of-type{padding-right:34px;font-size:13px}.kpi.hero>span:first-of-type{padding-right:40px}}
 </style>
-<style id="inv">.xhd{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px 38px;gap:6px;margin:8px 0 0;font-size:12.5px;font-weight:600;white-space:nowrap;color:var(--mut,#667085)}.xhd span:nth-child(n+2){padding-left:2px}.xr{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px 38px;gap:6px;margin:6px 0}.xr input{min-width:0}.xr.new .xp{border-color:#f79009}.xr.chk .xq,.xr.chk .xc{background:#fffbe6}.tabs{flex-wrap:wrap}[data-impgo][disabled]{opacity:.5;pointer-events:none}@media(max-width:600px){.xr,.xhd{grid-template-columns:minmax(0,1fr) 66px 92px 34px}}</style>
+<style id="inv">.xhd{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px 38px;gap:6px;margin:8px 0 0;font-size:12.5px;font-weight:600;white-space:nowrap;color:var(--mut,#667085)}.xhd span:nth-child(n+2){padding-left:2px}.xr{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px 38px;gap:6px;margin:6px 0}.xr input{min-width:0}.xr.new .xp{border-color:#f79009}.xs{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b54708;background:#fffaeb;border:1px solid #fedf89;border-radius:8px;padding:6px 8px}.xs.ok{color:#067647;background:#ecfdf3;border-color:#abefc6}.xs select{max-width:100%}.xr.chk .xq,.xr.chk .xc{background:#fffbe6}.tabs{flex-wrap:wrap}[data-impgo][disabled]{opacity:.5;pointer-events:none}@media(max-width:600px){.xr,.xhd{grid-template-columns:minmax(0,1fr) 66px 92px 34px}}</style>
 <dialog id="dlg"></dialog>
 <div id="toast"></div>
 <div id="stage" aria-hidden="true"></div>
@@ -278,7 +278,7 @@ let S;
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function save(){if(cloud&&user)queueSync();else saveLocal()}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function fixS(){if(!S)return;S.stock=S.stock||[];S.products.forEach(p=>{if(p.track===undefined)p.track=false});S.expenses.forEach(e=>{if(!Array.isArray(e.items))e.items=[]})}
+function fixS(){if(!S)return;S.stock=S.stock||[];S.products.forEach(p=>{if(p.track===undefined)p.track=false;if(!Array.isArray(p.aliases))p.aliases=[]});S.expenses.forEach(e=>{if(!Array.isArray(e.items))e.items=[]})}
 function seed(){
   let k=11;const rnd=()=>{k=(k*9301+49297)%233280;return k/233280};
   const D={company:{name:'NP Service',taxId:'',branch:'สำนักงานใหญ่',addr:'ที่อยู่กิจการ (แก้ไขได้ที่ ตั้งค่ากิจการ)',phone:'',email:''},contacts:[],products:[],docs:[],expenses:[]};
@@ -735,9 +735,9 @@ function bulkForm(){
      fmsg={t:`ตั้งราคาขาย ${prev.length} รายการ (ต้นทุน +${pct}%)`,u:()=>{prev.forEach(([p,v])=>p.price=v);save();render();toast('กู้คืนราคาเดิมแล้ว')}}});
 }
 /* ---- ฟอร์มค่าใช้จ่าย: รายการสินค้าที่ซื้อเข้าคลัง ---- */
-const xrow=it=>`<div${it.c0?` data-c0="${it.c0}"`:''}${it.unit?` data-u="${esc(it.unit)}"`:''}${it.code?` data-code="${esc(it.code)}"`:''} class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="0" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="0.00" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
+const xrow=it=>`<div${it.c0?` data-c0="${it.c0}"`:''}${it.unit?` data-u="${esc(it.unit)}"`:''}${it.code?` data-code="${esc(it.code)}"`:''}${it.orig?` data-orig="${esc(it.orig)}"`:''} class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="0" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="0.00" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button>${it.cands&&it.cands.length&&!it.pid?`<div class="xs"><span>พบสินค้าที่คล้ายกัน เลือกใช้อันเดิม หรือสร้างใหม่:</span><select class="xsel"><option value="">➕ สร้างสินค้าใหม่ "${esc(it.name)}"</option>${it.cands.map(c=>`<option value="${esc(c.id)}">ใช้ ${esc(c.name)} (คล้าย ${c.s}%)</option>`).join('')}</select></div>`:it.pid&&it.orig?`<div class="xs ok"><span>✓ ตรงกับสินค้าในระบบ: ${esc(it.name)}</span></div>`:''}</div>`;
 function xRecalc(){const f=$('#gf');if(!f)return;let s=0,n=0;f.querySelectorAll('.xr').forEach(r=>{const q=+r.querySelector('.xq').value,c=+r.querySelector('.xc').value;if(q>0&&c>=0&&(r.querySelector('.xid').value||r.querySelector('.xp').value.trim())){s+=q*c;n++}});if(n&&f.elements.amount)f.elements.amount.value=r2(s)}
-function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>{let pid=r.querySelector('.xid').value;const name=r.querySelector('.xp').value.trim(),qty=+r.querySelector('.xq').value||0,cost=+r.querySelector('.xc').value||0;if(!pid&&name&&qty>0){const p={id:uid(),code:r.dataset.code||'',name,unit:r.dataset.u||'ชิ้น',price:sellFrom(cost,mkUp()),buyPrice:cost,cat:'',desc:'',barcode:'',track:true,minStock:0};S.products.push(p);pid=p.id}return{pid,name,qty,cost}}).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
+function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>{let pid=r.querySelector('.xid').value;const name=r.querySelector('.xp').value.trim(),qty=+r.querySelector('.xq').value||0,cost=+r.querySelector('.xc').value||0;if(!pid&&name&&qty>0){const p={id:uid(),code:r.dataset.code||'',name,unit:r.dataset.u||'ชิ้น',price:sellFrom(cost,mkUp()),buyPrice:cost,cat:'',desc:'',barcode:'',track:true,minStock:0};S.products.push(p);pid=p.id}if(pid){const o=(r.dataset.orig||'').trim(),p=pById(pid);if(p&&o&&nkey(o)!==nkey(p.name)){p.aliases=Array.isArray(p.aliases)?p.aliases:[];if(!p.aliases.some(a=>nkey(a)===nkey(o)))p.aliases.push(o)}}return{pid,name,qty,cost}}).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
 /* ---- ถ่ายรูปใบเสร็จ/ใบส่งของ → รายการสินค้าที่ซื้อเข้าคลัง (OCR ในเบราว์เซอร์) ---- */
 let tsP=null;
 function loadTess(){if(window.Tesseract)return Promise.resolve();if(!tsP)tsP=addScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js').catch(e=>{tsP=null;throw e});return tsP}
@@ -749,11 +749,20 @@ async function prepImg(file){
 const SKIPL=/(รวม|ภาษี|vat|total|subtotal|เงินสด|เงินทอน|ทอน|ส่วนลด|เลขที่|วันที่|โทร|tel|fax|tax|ใบเสร็จ|ใบกำกับ|ใบส่งของ|invoice|receipt|ที่อยู่|สาขา|สำนักงาน|ผู้รับ|ผู้ขาย|ลายเซ็น|ขอบคุณ|thank|บัตร|โอน|ชำระ|ยอด|ลูกค้า|ชื่อสินค้า|รายการ|จำนวน|ราคา)/i;
 const bigr=s=>{s=String(s).toLowerCase().replace(/[\s.\-_,()\/\[\]]/g,'');const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o};
 const numSet=s=>(String(s).match(/\d+(?:\.\d+)?/g)||[]).map(Number).sort((x,y)=>x-y).join(',');
-function bestProduct(name){
-  const a=bigr(name),ns=numSet(name);if(a.size<3)return null;let best=null,bs=0;
-  for(const p of S.products){const b=bigr(p.name);if(b.size<3||numSet(p.name)!==ns)continue;let k=0;a.forEach(x=>{if(b.has(x))k++});const sc=2*k/(a.size+b.size);if(sc>bs){bs=sc;best=p}}
-  return bs>=.7?best:null;
+const nkey=s=>String(s||'').toLowerCase().replace(/[\s.\-_,()\/\[\]"'*#]/g,'');
+function diceP(a,ns,p){let bs=0;for(const nm of [p.name,...(p.aliases||[])]){const b=bigr(nm);if(b.size<2)continue;let k=0;a.forEach(x=>{if(b.has(x))k++});const sc=2*k/(a.size+b.size);if(sc>bs)bs=sc}return bs}
+/* จับคู่สินค้าจากชื่อ/รหัสในบิล: auto = ตรงกัน (รหัส/ชื่อ/ชื่อที่เคยผูกไว้/คล้ายมากและเลขเดียวกัน), cands = คล้ายกันให้เลือก */
+function matchProduct(name,code){
+  const k=nkey(name),c=String(code||'').trim().toLowerCase();
+  if(c){const p=S.products.find(p=>p.code&&p.code.toLowerCase()===c);if(p)return{auto:p,cands:[]}}
+  if(k){const p=S.products.find(p=>nkey(p.name)===k||(p.aliases||[]).some(a=>nkey(a)===k));if(p)return{auto:p,cands:[]}}
+  const a=bigr(name),ns=numSet(name);if(a.size<2)return{auto:null,cands:[]};
+  const sc=S.products.map(p=>({p,s:diceP(a,ns,p),same:[p.name,...(p.aliases||[])].some(n=>numSet(n)===ns)})).filter(x=>x.s>=.35).sort((x,y)=>y.s-x.s);
+  const top=sc[0];
+  if(top&&top.s>=.8&&top.same)return{auto:top.p,cands:[]};
+  return{auto:null,cands:sc.slice(0,4).map(x=>({id:x.p.id,name:x.p.name,s:Math.round(x.s*100)}))};
 }
+function bestProduct(name){return matchProduct(name).auto}
 function parseReceipt(text){
   const rows=[],re=/(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g,ok=(q,p,t)=>q>0&&p>=0&&Math.abs(q*p-t)<=Math.max(.6,t*.02);
   for(let line of String(text).split('\n')){
@@ -894,8 +903,8 @@ async function aiRead(file,say){
     if(!data.items.length)return null;
     const sum=data.items.reduce((a,i)=>a+i.qty*i.unit_cost,0),pay=data.total_payable;
     const ratio=pay&&sum>0&&pay<sum*.97&&pay>sum*.3?pay/sum:1;
-    const rows=data.items.map(r=>{const m=(r.code&&S.products.find(p=>p.code&&p.code.toLowerCase()===String(r.code).toLowerCase()))||bestProduct(r.name);
-      return{name:m?m.name:r.name,pid:m?m.id:'',qty:r.qty,cost:ratio<1?r2(r.unit_cost*ratio):r.unit_cost,c0:r.unit_cost,unit:r.unit||'',code:r.code||''}});
+    const rows=data.items.map(r=>{const mm=matchProduct(r.name,r.code),m=mm.auto;
+      return{name:m?m.name:r.name,orig:r.name,cands:mm.cands,pid:m?m.id:'',qty:r.qty,cost:ratio<1?r2(r.unit_cost*ratio):r.unit_cost,c0:r.unit_cost,unit:r.unit||'',code:r.code||''}});
     return{rows,ratio,payable:pay};
   }catch(e){console.warn('ai read failed',e);return null}
 }
@@ -916,7 +925,7 @@ async function xScan(file){
     say('กำลังตรวจทิศทางภาพ...');const rot=await pickRot(w,img);if(rot)say('หมุนภาพให้ตรงแล้ว กำลังอ่านข้อความ...');const{data}=await w.recognize(rot?rotCanvas(img,rot,0):img);await w.terminate();
     const lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(pp=>(pp.lines||[]).forEach(l=>lines.push({t:l.text,c:Math.round(l.confidence),x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}))));
     const INV=lines.length?parseInvoice(lines):null;let rows,ratio=1;
-    if(INV&&INV.rows.length){ratio=INV.ratio;rows=INV.rows.map(r=>{const m=(r.code&&S.products.find(p=>p.code&&p.code.toLowerCase()===r.code.toLowerCase()))||bestProduct(r.name);return{name:m?m.name:r.name,pid:m?m.id:'',qty:r.qty,cost:r.cost,c0:r.cost,chk:r.chk,unit:r.unit,code:r.code}});if(ratio<1)rows.forEach(r=>r.cost=r2(r.c0*ratio))}
+    if(INV&&INV.rows.length){ratio=INV.ratio;rows=INV.rows.map(r=>{const mm=matchProduct(r.name,r.code),m=mm.auto;return{name:m?m.name:r.name,orig:r.name,cands:mm.cands,pid:m?m.id:'',qty:r.qty,cost:r.cost,c0:r.cost,chk:r.chk,unit:r.unit,code:r.code}});if(ratio<1)rows.forEach(r=>r.cost=r2(r.c0*ratio))}
     else rows=parseReceipt(data.text);
     if(!$('#xi')){return}
     [...document.querySelectorAll('#xi .xr')].forEach(r=>{if(!r.querySelector('.xp').value.trim())r.remove()});
@@ -1096,6 +1105,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   {const t=e.target;
    if(t.id==='impf'){impLoad(t.files[0]);return}
+   if(t.classList&&t.classList.contains('xsel')){const r=t.closest('.xr'),id=t.value,p=id&&pById(id);r.querySelector('.xid').value=id||'';if(p){r.querySelector('.xp').value=p.name;const c=r.querySelector('.xc');if(!c.value&&+p.buyPrice)c.value=p.buyPrice}else r.querySelector('.xp').value=r.dataset.orig||r.querySelector('.xp').value;r.classList.toggle('new',!id&&!!r.querySelector('.xp').value.trim());xRecalc();return}
    if(t.id==='xdisc'){const k=t.checked?+t.dataset.ratio:1;document.querySelectorAll('#xi .xr[data-c0]').forEach(r=>{r.querySelector('.xc').value=r2(+r.dataset.c0*k)});xRecalc();return}
    if(t.classList&&t.classList.contains('xscan')){const f=t.files[0];t.value='';if(f)xScan(f);return}
    if(t.dataset&&t.dataset.imc!==undefined&&IM){IM.map[t.dataset.imc]=t.value;render();return}
@@ -1125,7 +1135,7 @@ let user=null,snap=null,syncT=null,syncing=false,again=false,syncState='ok';
 const DEF_CO={name:'NP Service',taxId:'',branch:'สำนักงานใหญ่',addr:'',phone:'',email:''};
 const MAP={
   contacts:{id:'id',type:'type',name:'name',taxId:'tax_id',branch:'branch',addr:'addr',phone:'phone',email:'email'},
-  products:{id:'id',code:'code',name:'name',unit:'unit',price:'price',buyPrice:'buy_price',cat:'category',desc:'description',barcode:'barcode',track:'track',minStock:'min_stock'},
+  products:{id:'id',code:'code',name:'name',unit:'unit',price:'price',buyPrice:'buy_price',cat:'category',desc:'description',barcode:'barcode',track:'track',minStock:'min_stock',aliases:'aliases'},
   stock:{id:'id',productId:'product_id',date:'date',qty:'qty',type:'type',ref:'ref',note:'note'},
   docs:{id:'id',type:'type',no:'no',date:'date',due:'due',contactId:'contact_id',project:'project',items:'items',vat:'vat',wht:'wht',status:'status',note:'note',ref:'ref'},
   expenses:{id:'id',no:'no',date:'date',vendorId:'vendor_id',cat:'cat',desc:'description',amount:'amount',vat:'vat',wht:'wht',status:'status',items:'items'}};
@@ -1135,14 +1145,14 @@ const TBL=c=>c==='stock'?'stock_moves':c;
 const NUM=new Set(['price','wht','amount','buyPrice','minStock','qty']),DATE=new Set(['date','due']);
 function toRow(coll,o){
   const m=MAP[coll],r={owner_id:user.id};
-  for(const k in m){let v=o[k];if(DATE.has(k)&&!v)v=null;if(v===undefined)v=null;if(k==='track')v=!!v;if(FKS.has(k)&&!v)v=null;if(k==='items'&&!Array.isArray(v))v=[];if(NUM.has(k))v=+v||0;r[m[k]]=v}
+  for(const k in m){let v=o[k];if(DATE.has(k)&&!v)v=null;if(v===undefined)v=null;if(k==='track')v=!!v;if(FKS.has(k)&&!v)v=null;if((k==='items'||k==='aliases')&&!Array.isArray(v))v=[];if(NUM.has(k))v=+v||0;r[m[k]]=v}
   if(coll==='docs'){const c=calc(o);Object.assign(r,{sub_total:c.sub,vat_amount:c.vat,grand_total:c.total,wht_amount:c.wht,net_total:c.net})}
   if(coll==='expenses'){const c=ecalc(o);Object.assign(r,{vat_amount:c.vat,net_total:c.net})}
   return r;
 }
 function fromRow(coll,r){
   const m=MAP[coll],o={};
-  for(const k in m){let v=r[m[k]];if(NUM.has(k))v=+v||0;else if(k==='items')v=Array.isArray(v)?v:[];else if(k==='vat'||k==='track')v=!!v;else if(v==null)v='';o[k]=v}
+  for(const k in m){let v=r[m[k]];if(NUM.has(k))v=+v||0;else if(k==='items'||k==='aliases')v=Array.isArray(v)?v:[];else if(k==='vat'||k==='track')v=!!v;else if(v==null)v='';o[k]=v}
   return o;
 }
 function snapshot(){const z={company:JSON.stringify(S.company)};for(const c in MAP)z[c]=new Map(S[c].map(o=>[o.id,JSON.stringify(o)]));return z}
