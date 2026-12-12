@@ -626,13 +626,13 @@ function pickOpts(){
 function products(){
   return`<div class="top"><div><h1>สินค้า/บริการ</h1><p>${S.products.length} รายการ · ราคาขายไม่รวม VAT</p></div><div class="row"><button class="btn" data-bulk>ตั้งราคาขายจากต้นทุน +${mkUp()}%</button><button class="btn pri" data-pd="">+ เพิ่มสินค้า/บริการ</button></div></div>
   <div class="row" style="margin-bottom:12px"><input class="search" id="pq" type="search" placeholder="ค้นหาชื่อ รหัส หรือหมวด" value="${esc(pq)}"></div>
-  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>รหัส</th><th>ชื่อ</th><th>หน่วย</th><th class="n">ต้นทุน</th><th class="n">ราคาขาย</th><th class="n">กำไร</th></tr></thead><tbody id="prow">${prodRows()}</tbody></table></div>`;
+  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>รหัส</th><th>ชื่อ</th><th>หน่วย</th><th class="n">ต้นทุน</th><th class="n">ราคาขาย</th><th class="n">กำไร % จากต้นทุน</th></tr></thead><tbody id="prow">${prodRows()}</tbody></table></div>`;
 }
 function prodRows(){
   const s=pq.trim().toLowerCase();
   const L=s?S.products.filter(p=>(p.name+' '+p.code+' '+(p.cat||'')).toLowerCase().includes(s)):S.products;
   if(!L.length)return`<tr><td colspan="6" class="empty">${s?'ไม่พบสินค้า':'ยังไม่มีสินค้า'}</td></tr>`;
-  return L.map(p=>{const m=+p.price&&+p.buyPrice?Math.round((p.price-p.buyPrice)/p.price*100):null;return`<tr class="click" data-pd="${p.id}"><td>${esc(p.code)}</td><td><b>${esc(p.name)}</b>${p.cat?`<br><span class="muted" style="font-size:13px">${esc(p.cat)}</span>`:''}</td><td>${esc(p.unit)}</td><td class="n">${+p.buyPrice?money(p.buyPrice):'-'}</td><td class="n">${+p.price?'฿'+money(p.price):'<span class="chip c-pending">ยังไม่ตั้งราคา</span>'}</td><td class="n">${m==null?'-':`<span style="color:${m<0?'var(--bad)':'inherit'}">${m}%</span>`}</td></tr>`}).join('');
+  return L.map(p=>{const m=+p.price&&+p.buyPrice?Math.round((p.price/p.buyPrice-1)*1000)/10:null;return`<tr class="click" data-pd="${p.id}"><td>${esc(p.code)}</td><td><b>${esc(p.name)}</b>${p.cat?`<br><span class="muted" style="font-size:13px">${esc(p.cat)}</span>`:''}</td><td>${esc(p.unit)}</td><td class="n">${+p.buyPrice?money(p.buyPrice):'-'}</td><td class="n">${+p.price?'฿'+money(p.price):'<span class="chip c-pending">ยังไม่ตั้งราคา</span>'}</td><td class="n">${m==null?'-':`<span style="color:${m<0?'var(--bad)':'inherit'}">${m}%</span>`}</td></tr>`}).join('');
 }
 function pdForm(id){
   const p=S.products.find(x=>x.id===id)||{code:'',name:'',unit:'ชิ้น',price:'',buyPrice:0,cat:'',track:false,minStock:0};
@@ -641,11 +641,12 @@ function pdForm(id){
    <label class="f">ชื่อ<input name="name" value="${esc(p.name)}" required></label>
    <label class="f">หน่วย<input name="unit" value="${esc(p.unit)}"></label>
    <label class="f">ราคาขาย (ไม่รวม VAT)<input name="price" type="number" step="any" min="0" value="${p.price}" ${id&&+p.price?'data-man="1"':''} required></label>
-   <label class="f">ต้นทุน (ราคาซื้อ) — ราคาขายคิดให้ +${mkUp()}% แก้เองได้<input name="buyPrice" type="number" step="any" min="0" value="${p.buyPrice||0}"></label>
+   <label class="f">กำไรบวกจากต้นทุน (%) — แก้ได้ ราคาขายปรับตาม<input name="mk" type="number" step="any" value="${+p.buyPrice>0&&+p.price>0?Math.round((p.price/p.buyPrice-1)*1000)/10:mkUp()}"></label>
+   <label class="f">ต้นทุน (ราคาซื้อ ไม่รวม VAT)<input name="buyPrice" type="number" step="any" min="0" value="${p.buyPrice||0}"></label>
    <label class="f">หมวดหมู่<input name="cat" value="${esc(p.cat||'')}"></label>
    <label class="f">จุดสั่งซื้อขั้นต่ำ (แจ้งใกล้หมด)<input name="minStock" type="number" step="any" min="0" value="${p.minStock||0}"></label>
    <label class="chk"><input type="checkbox" name="track" ${p.track?'checked':''}>นับสต็อกสินค้านี้ (รับเข้า/ตัดเมื่อออกใบเสร็จ)</label>`,
-   f=>{const o={...p,...f,price:+f.price,buyPrice:+f.buyPrice||0,track:!!f.track,minStock:+f.minStock||0};if(id)S.products[S.products.findIndex(x=>x.id===id)]=o;else{o.id=uid();S.products.push(o)}},id?['products',id]:null);
+   f=>{delete f.mk;const o={...p,...f,price:+f.price,buyPrice:+f.buyPrice||0,track:!!f.track,minStock:+f.minStock||0};if(id)S.products[S.products.findIndex(x=>x.id===id)]=o;else{o.id=uid();S.products.push(o)}},id?['products',id]:null);
 }
 let onSave=null;
 function form(title,fields,fn,del){
@@ -719,7 +720,7 @@ function bulkForm(){
   const n=S.products.filter(p=>+p.buyPrice>0).length;
   form('ตั้งราคาขายจากต้นทุน',`<label class="f">บวกกำไรจากต้นทุน (%)<input name="pct" type="number" step="any" min="0" value="${mkUp()}" required></label>
    <label class="f">ใช้กับ<select name="scope"><option value="all">ทุกรายการที่มีต้นทุน (ทับราคาเดิม)</option><option value="zero">เฉพาะรายการที่ยังไม่มีราคาขาย</option></select></label>
-   <p class="muted" style="grid-column:1/-1;margin:0">ราคาขาย = ต้นทุน × (1 + %) · มีสินค้าที่ระบุต้นทุนแล้ว ${n} รายการ · ปรับราคาเป็นรายการได้ภายหลังโดยกดที่สินค้านั้น</p>`,
+   <p class="muted" style="grid-column:1/-1;margin:0">ราคาขาย = ต้นทุน × (1 + %) · มีสินค้าที่ระบุต้นทุนแล้ว ${n} จาก ${S.products.length} รายการ (รายการที่ไม่มีต้นทุนคิดราคาให้ไม่ได้) · ตัวอย่าง: ต้นทุน 100 → <b id="bex">฿${money(sellFrom(100,mkUp()))}</b> · แก้ราคาเป็นรายการได้ภายหลังโดยกดที่สินค้านั้น</p>`,
    f=>{const pct=+f.pct||0;try{localStorage.setItem(MKEY,String(pct))}catch(e){}const prev=[];
      for(const p of S.products)if(+p.buyPrice>0&&(f.scope==='all'||!+p.price)){prev.push([p,p.price]);p.price=sellFrom(p.buyPrice,pct)}
      fmsg={t:`ตั้งราคาขาย ${prev.length} รายการ (ต้นทุน +${pct}%)`,u:()=>{prev.forEach(([p,v])=>p.price=v);save();render();toast('กู้คืนราคาเดิมแล้ว')}}});
@@ -926,11 +927,14 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='q'){q=t.value;$('#rows').innerHTML=docRows();return}
   if(t.id==='pq'){pq=t.value;$('#prow').innerHTML=prodRows();return}
+  if(t.name==='pct'&&t.form&&t.form.id==='gf'&&$('#bex')){$('#bex').textContent='฿'+money(sellFrom(100,t.value));return}
   if(t.id==='sq'){sq=t.value;$('#stbl').innerHTML=stockTable();return}
   if(t.classList.contains('xp')){const id=PICK.get(t.value);if(id){const p=pById(id),r=t.closest('.xr');r.querySelector('.xid').value=id;t.value=p.name;const c=r.querySelector('.xc'),q=r.querySelector('.xq');if(!c.value&&+p.buyPrice)c.value=p.buyPrice;if(!q.value)q.value=1}else t.closest('.xr').querySelector('.xid').value='';{const r=t.closest('.xr');r.classList.toggle('new',!r.querySelector('.xid').value&&!!t.value.trim())}xRecalc();return}
   if(t.classList.contains('xq')||t.classList.contains('xc')){xRecalc();return}
-  if(t.name==='buyPrice'&&t.form&&t.form.id==='gf'&&t.form.elements.price&&t.form.elements.price.dataset.man!=='1'){t.form.elements.price.value=sellFrom(t.value,mkUp());return}
-  if(t.name==='price'&&t.form&&t.form.id==='gf')t.dataset.man='1';
+  if(t.form&&t.form.id==='gf'&&t.form.elements.mk&&t.form.elements.price){const F=t.form.elements,cost=+F.buyPrice.value||0;
+    if(t.name==='mk'){if(cost>0&&t.value!==''){F.price.value=sellFrom(cost,t.value);F.price.dataset.man='1'}return}
+    if(t.name==='buyPrice'){if(F.price.dataset.man!=='1'||cost>0&&+F.price.value===0){const pc=F.mk.value===''?mkUp():+F.mk.value;F.price.value=sellFrom(cost,pc)}else if(cost>0&&+F.price.value>0)F.mk.value=Math.round((+F.price.value/cost-1)*1000)/10;return}
+    if(t.name==='price'){t.dataset.man='1';if(cost>0&&+t.value>0)F.mk.value=Math.round((+t.value/cost-1)*1000)/10;return}}
   if(t.id==='pick'&&PICK.has(t.value)){t.dispatchEvent(new Event('change',{bubbles:true}));return}
   if(t.dataset.f&&E){const it=E.items[+t.dataset.i],f=t.dataset.f;it[f]=['qty','price','disc'].includes(f)?(+t.value||0):t.value;const c=$('#lt'+t.dataset.i);if(c)c.textContent=money(it.qty*it.price-it.disc);drawTot()}
   if(t.id==='e-vat'){E.vat=t.checked;drawTot()}
