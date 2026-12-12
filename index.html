@@ -756,17 +756,17 @@ function impCalc(r){
   return{code:s('code'),name:s('name'),unit:s('unit'),cat:s('cat'),desc:s('desc'),barcode:s('barcode'),price:n('price'),cost:n('cost'),qty:n('qty')};
 }
 function impRun(apply){
-  const cur=new Map(stockCalc().on),byCode=new Map(),byName=new Map(),o=IM.opt,pct=+o.pct||0,seen=new Set(),out=[];
-  for(const p of S.products){if(p.code)byCode.set(p.code.toLowerCase(),p);const k=p.name.toLowerCase();if(!byName.has(k))byName.set(k,p)}
+  const K=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase(),cur=new Map(stockCalc().on),byCode=new Map(),byName=new Map(),o=IM.opt,pct=+o.pct||0,seen=new Set(),out=[];
+  for(const p of S.products){if(p.code)byCode.set(K(p.code),p);const k=K(p.name);if(!byName.has(k))byName.set(k,p)}
   let nNew=0,nUpd=0,skip=0,dup=0,nq=0,qsum=0;
   for(const r of IM.rows){
     const x=impCalc(r);if(!x.name){skip++;continue}
-    let p=(x.code&&byCode.get(x.code.toLowerCase()))||null;
-    if(!p){const c=byName.get(x.name.toLowerCase());if(c&&(!x.code||!c.code))p=c}
+    let p=(x.code&&byCode.get(K(x.code)))||null;
+    if(!p){const c=byName.get(K(x.name));if(c&&(!x.code||!c.code))p=c}
     let sell=x.price;
     if(o.pm==='markup'){if(x.cost>0)sell=sellFrom(x.cost,pct)}else if(!(sell>0)&&x.cost>0&&(!p||!+p.price))sell=sellFrom(x.cost,pct);
     const isNew=!p;
-    if(isNew){p={id:uid(),code:x.code,name:x.name,unit:x.unit||'ชิ้น',price:sell>0?sell:0,buyPrice:x.cost>0?x.cost:0,cat:x.cat,desc:x.desc,barcode:x.barcode,track:false,minStock:0};if(apply)S.products.push(p);if(x.code)byCode.set(x.code.toLowerCase(),p);byName.set(x.name.toLowerCase(),p);nNew++}
+    if(isNew){p={id:uid(),code:x.code,name:x.name,unit:x.unit||'ชิ้น',price:sell>0?sell:0,buyPrice:x.cost>0?x.cost:0,cat:x.cat,desc:x.desc,barcode:x.barcode,track:false,minStock:0};if(apply)S.products.push(p);if(x.code)byCode.set(K(x.code),p);byName.set(K(x.name),p);nNew++}
     else{nUpd++;if(seen.has(p.id))dup++;if(o.upd&&apply){if(sell>0)p.price=sell;if(x.cost>0)p.buyPrice=x.cost;if(!p.unit&&x.unit)p.unit=x.unit;if(!p.cat&&x.cat)p.cat=x.cat;if(!p.desc&&x.desc)p.desc=x.desc;if(!p.barcode&&x.barcode)p.barcode=x.barcode}}
     seen.add(p.id);
     let d=null;
