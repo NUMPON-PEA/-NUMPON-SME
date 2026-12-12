@@ -221,7 +221,7 @@ dialog::backdrop{background:#04122ad9;-webkit-backdrop-filter:blur(3px);backdrop
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:600px){.card{padding:16px;border-radius:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.hero,.kpi:last-child{grid-column:1/-1}.kpi{padding:14px 14px 12px}.kpi b{font-size:22px}.kpi .ki{width:30px;height:30px;right:10px;top:10px;border-radius:10px}.kpi .ki svg{width:16px;height:16px}.kpi>span:first-of-type{padding-right:34px;font-size:13px}.kpi.hero>span:first-of-type{padding-right:40px}}
 </style>
-<style id="inv">.xr{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px 38px;gap:6px;margin:6px 0}.xr input{min-width:0}.tabs{flex-wrap:wrap}[data-impgo][disabled]{opacity:.5;pointer-events:none}@media(max-width:600px){.xr{grid-template-columns:minmax(0,1fr) 64px 80px 36px}}</style>
+<style id="inv">.xr{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px 38px;gap:6px;margin:6px 0}.xr input{min-width:0}.xr.new .xp{border-color:#f79009}.xr.chk .xq,.xr.chk .xc{background:#fffbe6}.tabs{flex-wrap:wrap}[data-impgo][disabled]{opacity:.5;pointer-events:none}@media(max-width:600px){.xr{grid-template-columns:minmax(0,1fr) 64px 80px 36px}}</style>
 <dialog id="dlg"></dialog>
 <div id="toast"></div>
 <div id="stage" aria-hidden="true"></div>
@@ -597,7 +597,7 @@ function exForm(id){
    <label class="f">หัก ณ ที่จ่าย<select name="wht">${[0,1,2,3,5].map(v=>`<option value="${v}" ${+e.wht===v?'selected':''}>${v?v+'%':'ไม่หัก'}</option>`).join('')}</select></label>
    <label class="f">สถานะ<select name="status"><option value="paid" ${e.status==='paid'?'selected':''}>จ่ายแล้ว</option><option value="unpaid" ${e.status==='unpaid'?'selected':''}>รอจ่าย</option></select></label>
    <label class="chk"><input type="checkbox" name="vat" ${e.vat?'checked':''}>มีภาษีซื้อ 7%</label>
-   <div class="f" style="grid-column:1/-1"><b>สินค้าที่ซื้อเข้าคลัง (ถ้ามี)</b><span class="muted" style="font-size:13px">เลือกสินค้า ใส่จำนวนและราคาซื้อต่อหน่วย (ไม่รวม VAT) — ระบบเพิ่มสต็อกและคิดจำนวนเงินให้</span><div id="xi">${(e.items||[]).map(xrow).join('')}</div><datalist id="xpl">${pickOpts()}</datalist><div><button type="button" class="btn sm" data-xadd>+ เพิ่มสินค้า</button></div></div>`,
+   <div class="f" style="grid-column:1/-1"><b>สินค้าที่ซื้อเข้าคลัง (ถ้ามี)</b><span class="muted" style="font-size:13px">เลือกสินค้า ใส่จำนวนและราคาซื้อต่อหน่วย (ไม่รวม VAT) — ระบบเพิ่มสต็อกและคิดจำนวนเงินให้ · ถ้าชื่อไม่มีในรายการสินค้า จะสร้างสินค้าใหม่ให้</span><div class="row" style="margin:6px 0"><label class="btn sm">📷 ถ่ายรูปใบเสร็จ<input type="file" class="xscan" accept="image/*" capture="environment" hidden></label><label class="btn sm">🖼 เลือกรูปจากเครื่อง<input type="file" class="xscan" accept="image/*" hidden></label></div><span id="xprog" class="muted" style="font-size:13px"></span><div id="xi">${(e.items||[]).map(xrow).join('')}</div><datalist id="xpl">${pickOpts()}</datalist><div><button type="button" class="btn sm" data-xadd>+ เพิ่มสินค้า</button></div></div>`,
    f=>{const its=xCollect();its.forEach(x=>{pById(x.pid).track=true});const o={...e,...f,amount:+f.amount,wht:+f.wht,vat:!!f.vat,items:its};if(id){S.expenses[S.expenses.findIndex(x=>x.id===id)]=o}else{o.id=uid();o.no='EX'+o.date.slice(0,7).replace('-','')+String(S.expenses.length+1).padStart(4,'0');S.expenses.push(o)}},id?['expenses',id]:null);
 }
 
@@ -725,9 +725,57 @@ function bulkForm(){
      fmsg={t:`ตั้งราคาขาย ${prev.length} รายการ (ต้นทุน +${pct}%)`,u:()=>{prev.forEach(([p,v])=>p.price=v);save();render();toast('กู้คืนราคาเดิมแล้ว')}}});
 }
 /* ---- ฟอร์มค่าใช้จ่าย: รายการสินค้าที่ซื้อเข้าคลัง ---- */
-const xrow=it=>`<div class="xr"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="จำนวน" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="ราคา/หน่วย" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
-function xRecalc(){const f=$('#gf');if(!f)return;let s=0,n=0;f.querySelectorAll('.xr').forEach(r=>{const q=+r.querySelector('.xq').value,c=+r.querySelector('.xc').value;if(q>0&&c>=0&&r.querySelector('.xid').value){s+=q*c;n++}});if(n&&f.elements.amount)f.elements.amount.value=r2(s)}
-function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>({pid:r.querySelector('.xid').value,name:r.querySelector('.xp').value,qty:+r.querySelector('.xq').value||0,cost:+r.querySelector('.xc').value||0})).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
+const xrow=it=>`<div class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="จำนวน" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="ราคา/หน่วย" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
+function xRecalc(){const f=$('#gf');if(!f)return;let s=0,n=0;f.querySelectorAll('.xr').forEach(r=>{const q=+r.querySelector('.xq').value,c=+r.querySelector('.xc').value;if(q>0&&c>=0&&(r.querySelector('.xid').value||r.querySelector('.xp').value.trim())){s+=q*c;n++}});if(n&&f.elements.amount)f.elements.amount.value=r2(s)}
+function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>{let pid=r.querySelector('.xid').value;const name=r.querySelector('.xp').value.trim(),qty=+r.querySelector('.xq').value||0,cost=+r.querySelector('.xc').value||0;if(!pid&&name&&qty>0){const p={id:uid(),code:'',name,unit:'ชิ้น',price:sellFrom(cost,mkUp()),buyPrice:cost,cat:'',desc:'',barcode:'',track:true,minStock:0};S.products.push(p);pid=p.id}return{pid,name,qty,cost}}).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
+/* ---- ถ่ายรูปใบเสร็จ/ใบส่งของ → รายการสินค้าที่ซื้อเข้าคลัง (OCR ในเบราว์เซอร์) ---- */
+let tsP=null;
+function loadTess(){if(window.Tesseract)return Promise.resolve();if(!tsP)tsP=addScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js').catch(e=>{tsP=null;throw e});return tsP}
+async function prepImg(file){
+  const bmp=await createImageBitmap(file),sc=Math.min(2,Math.max(.5,1800/Math.max(bmp.width,bmp.height)));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.35)';g.drawImage(bmp,0,0,c.width,c.height);return c;
+}
+const SKIPL=/(รวม|ภาษี|vat|total|subtotal|เงินสด|เงินทอน|ทอน|ส่วนลด|เลขที่|วันที่|โทร|tel|fax|tax|ใบเสร็จ|ใบกำกับ|ใบส่งของ|invoice|receipt|ที่อยู่|สาขา|สำนักงาน|ผู้รับ|ผู้ขาย|ลายเซ็น|ขอบคุณ|thank|บัตร|โอน|ชำระ|ยอด|ลูกค้า|ชื่อสินค้า|รายการ|จำนวน|ราคา)/i;
+const bigr=s=>{s=String(s).toLowerCase().replace(/[\s.\-_,()\/\[\]]/g,'');const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o};
+const numSet=s=>(String(s).match(/\d+(?:\.\d+)?/g)||[]).map(Number).sort((x,y)=>x-y).join(',');
+function bestProduct(name){
+  const a=bigr(name),ns=numSet(name);if(a.size<3)return null;let best=null,bs=0;
+  for(const p of S.products){const b=bigr(p.name);if(b.size<3||numSet(p.name)!==ns)continue;let k=0;a.forEach(x=>{if(b.has(x))k++});const sc=2*k/(a.size+b.size);if(sc>bs){bs=sc;best=p}}
+  return bs>=.7?best:null;
+}
+function parseReceipt(text){
+  const rows=[],re=/(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g,ok=(q,p,t)=>q>0&&p>=0&&Math.abs(q*p-t)<=Math.max(.6,t*.02);
+  for(let line of String(text).split('\n')){
+    line=line.replace(/[|_~=]/g,' ').replace(/([฀-๿])\s+(?=[฀-๿])/g,'$1').replace(/\s+/g,' ').trim();
+    if(line.length<5||SKIPL.test(line)||/\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{2,4}/.test(line)||/วันที/.test(line))continue;
+    const nums=[];let m;re.lastIndex=0;while((m=re.exec(line)))nums.push({v:parseFloat(m[1].replace(/,/g,'')),i:m.index});
+    if(nums.length<2)continue;
+    let q=0,c=0,at=-1,chk=false;
+    if(nums.length>=3){const[a,b,t]=nums.slice(-3).map(x=>x.v);if(ok(a,b,t)){q=a;c=b;at=nums.length-3}else if(ok(b,a,t)){q=b;c=a;at=nums.length-3}}
+    if(at<0){const[a,b]=nums.slice(-2).map(x=>x.v);q=a;c=b;at=nums.length-2;chk=true;if(!(q>0&&q<10000))continue}
+    let name=line.slice(0,nums[at].i).replace(/^[\d\s.\-)(]+(?=\D)/,'').replace(/[\s:xX×@]+$/,'').trim();
+    if(!/[฀-๿a-zA-Z]{2,}/.test(name))continue;
+    const p=bestProduct(name);
+    rows.push({name:p?p.name:name,pid:p?p.id:'',qty:q,cost:c,chk});
+    if(rows.length>=60)break;
+  }
+  return rows;
+}
+async function xScan(file){
+  const pg=$('#xprog');const say=t=>{if(pg)pg.textContent=t};
+  try{
+    say('กำลังโหลดตัวอ่านภาพ... (ครั้งแรกอาจใช้เวลาโหลดโมเดลภาษาไทย 10–20 วินาที)');await loadTess();
+    const img=await prepImg(file);
+    const w=await Tesseract.createWorker('tha+eng',1,{logger:m=>{if(m.status==='recognizing text')say('กำลังอ่านข้อความ '+Math.round(m.progress*100)+'%')}});
+    const{data}=await w.recognize(img);await w.terminate();
+    const rows=parseReceipt(data.text);
+    if(!$('#xi')){return}
+    [...document.querySelectorAll('#xi .xr')].forEach(r=>{if(!r.querySelector('.xp').value.trim())r.remove()});
+    $('#xi').insertAdjacentHTML('beforeend',rows.map(xrow).join(''));xRecalc();
+    say(rows.length?`อ่านได้ ${rows.length} รายการ — ตรวจชื่อ จำนวน ราคา ให้ถูกต้องก่อนบันทึก (แถวสีเหลือง = ควรตรวจ, ขอบส้ม = จะสร้างสินค้าใหม่)`:'อ่านรายการสินค้าไม่ได้ ลองถ่ายให้ตรง สว่าง และชัดขึ้น หรือกรอกเอง');
+  }catch(e){console.error(e);say('อ่านรูปไม่สำเร็จ: ต้องต่ออินเทอร์เน็ต และใช้เบราว์เซอร์รุ่นใหม่ (ใช้ได้บนเว็บ GitHub Pages)')}
+}
 /* ---- นำเข้าสินค้า จาก Excel / CSV ---- */
 const nz=s=>String(s??'').toLowerCase().replace(/[\s_\-\/().]/g,'');
 const IMF=[['code','รหัสสินค้า',['productcode','code','sku','รหัส','รหัสสินค้า','itemcode']],['name','ชื่อสินค้า *',['name','productname','itemname','ชื่อ','ชื่อสินค้า','สินค้า','รายการ','ชื่อรายการ']],['unit','หน่วย',['unit','หน่วย','uom']],['cat','หมวดหมู่',['category','หมวด','หมวดหมู่']],['price','ราคาขาย (ไม่รวม VAT)',['unitprice','price','sellingprice','ราคาขาย','ราคา','ราคาต่อหน่วย']],['cost','ต้นทุน / ราคาซื้อ',['buyprice','cost','ต้นทุน','ราคาซื้อ','ราคาทุน']],['qty','จำนวน',['qty','quantity','stock','onhand','จำนวน','คงเหลือ','จำนวนคงเหลือ','สต็อก','สต๊อก']],['barcode','บาร์โค้ด',['barcode','บาร์โค้ด']],['desc','รายละเอียด',['description','รายละเอียด']]];
@@ -879,7 +927,7 @@ document.addEventListener('input',e=>{
   if(t.id==='q'){q=t.value;$('#rows').innerHTML=docRows();return}
   if(t.id==='pq'){pq=t.value;$('#prow').innerHTML=prodRows();return}
   if(t.id==='sq'){sq=t.value;$('#stbl').innerHTML=stockTable();return}
-  if(t.classList.contains('xp')){const id=PICK.get(t.value);if(id){const p=pById(id),r=t.closest('.xr');r.querySelector('.xid').value=id;t.value=p.name;const c=r.querySelector('.xc'),q=r.querySelector('.xq');if(!c.value&&+p.buyPrice)c.value=p.buyPrice;if(!q.value)q.value=1}else t.closest('.xr').querySelector('.xid').value='';xRecalc();return}
+  if(t.classList.contains('xp')){const id=PICK.get(t.value);if(id){const p=pById(id),r=t.closest('.xr');r.querySelector('.xid').value=id;t.value=p.name;const c=r.querySelector('.xc'),q=r.querySelector('.xq');if(!c.value&&+p.buyPrice)c.value=p.buyPrice;if(!q.value)q.value=1}else t.closest('.xr').querySelector('.xid').value='';{const r=t.closest('.xr');r.classList.toggle('new',!r.querySelector('.xid').value&&!!t.value.trim())}xRecalc();return}
   if(t.classList.contains('xq')||t.classList.contains('xc')){xRecalc();return}
   if(t.name==='buyPrice'&&t.form&&t.form.id==='gf'&&t.form.elements.price&&t.form.elements.price.dataset.man!=='1'){t.form.elements.price.value=sellFrom(t.value,mkUp());return}
   if(t.name==='price'&&t.form&&t.form.id==='gf')t.dataset.man='1';
@@ -891,6 +939,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   {const t=e.target;
    if(t.id==='impf'){impLoad(t.files[0]);return}
+   if(t.classList&&t.classList.contains('xscan')){const f=t.files[0];t.value='';if(f)xScan(f);return}
    if(t.dataset&&t.dataset.imc!==undefined&&IM){IM.map[t.dataset.imc]=t.value;render();return}
    if(t.dataset&&t.dataset.imo&&IM){const k=t.dataset.imo;IM.opt[k]=t.type==='checkbox'?t.checked:t.value;render();return}}
   const t=e.target;
