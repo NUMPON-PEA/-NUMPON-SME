@@ -51,18 +51,23 @@ Deno.serve(async (req: Request) => {
 
   let text = "";
   if (gkey) {
-    const gm = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": gkey, "content-type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ inline_data: { mime_type: mime, data: img } }, { text: PROMPT }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
-      }),
-    });
-    if (!r.ok) {
-      console.error("gemini", r.status, (await r.text()).slice(0, 300));
-      return json({ error: "ai_failed", status: r.status }, 502);
+    const models = [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-3.5-flash-lite"].filter(Boolean) as string[];
+    let r: Response | null = null;
+    for (const gm of models) {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": gkey, "content-type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ inline_data: { mime_type: mime, data: img } }, { text: PROMPT }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0 },
+        }),
+      });
+      if (r.status !== 404) break;
+      console.error("gemini model unavailable", gm);
+    }
+    if (!r || !r.ok) {
+      console.error("gemini", r?.status, r ? (await r.text()).slice(0, 300) : "");
+      return json({ error: "ai_failed", status: r?.status }, 502);
     }
     const out = await r.json();
     text = (out.candidates?.[0]?.content?.parts || []).map((c: { text?: string }) => c.text || "").join("");
