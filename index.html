@@ -735,9 +735,9 @@ function bulkForm(){
      fmsg={t:`ตั้งราคาขาย ${prev.length} รายการ (ต้นทุน +${pct}%)`,u:()=>{prev.forEach(([p,v])=>p.price=v);save();render();toast('กู้คืนราคาเดิมแล้ว')}}});
 }
 /* ---- ฟอร์มค่าใช้จ่าย: รายการสินค้าที่ซื้อเข้าคลัง ---- */
-const xrow=it=>`<div${it.c0?` data-c0="${it.c0}"`:''} class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="0" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="0.00" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
+const xrow=it=>`<div${it.c0?` data-c0="${it.c0}"`:''}${it.unit?` data-u="${esc(it.unit)}"`:''}${it.code?` data-code="${esc(it.code)}"`:''} class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="0" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="0.00" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
 function xRecalc(){const f=$('#gf');if(!f)return;let s=0,n=0;f.querySelectorAll('.xr').forEach(r=>{const q=+r.querySelector('.xq').value,c=+r.querySelector('.xc').value;if(q>0&&c>=0&&(r.querySelector('.xid').value||r.querySelector('.xp').value.trim())){s+=q*c;n++}});if(n&&f.elements.amount)f.elements.amount.value=r2(s)}
-function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>{let pid=r.querySelector('.xid').value;const name=r.querySelector('.xp').value.trim(),qty=+r.querySelector('.xq').value||0,cost=+r.querySelector('.xc').value||0;if(!pid&&name&&qty>0){const p={id:uid(),code:'',name,unit:'ชิ้น',price:sellFrom(cost,mkUp()),buyPrice:cost,cat:'',desc:'',barcode:'',track:true,minStock:0};S.products.push(p);pid=p.id}return{pid,name,qty,cost}}).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
+function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>{let pid=r.querySelector('.xid').value;const name=r.querySelector('.xp').value.trim(),qty=+r.querySelector('.xq').value||0,cost=+r.querySelector('.xc').value||0;if(!pid&&name&&qty>0){const p={id:uid(),code:r.dataset.code||'',name,unit:r.dataset.u||'ชิ้น',price:sellFrom(cost,mkUp()),buyPrice:cost,cat:'',desc:'',barcode:'',track:true,minStock:0};S.products.push(p);pid=p.id}return{pid,name,qty,cost}}).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
 /* ---- ถ่ายรูปใบเสร็จ/ใบส่งของ → รายการสินค้าที่ซื้อเข้าคลัง (OCR ในเบราว์เซอร์) ---- */
 let tsP=null;
 function loadTess(){if(window.Tesseract)return Promise.resolve();if(!tsP)tsP=addScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js').catch(e=>{tsP=null;throw e});return tsP}
@@ -772,50 +772,111 @@ function parseReceipt(text){
   }
   return rows;
 }
-function parseInvoice(lines){
-  const money=/(-?\d[\d,]*\.\d{1,2}|\d{1,3}(?:,\d{3})+|\d+)/;
-  const ANC=/(\d[\d,]*(?:\.\d{1,2})?)\s*(?:[A-Za-z]{1,3}|บาท|฿)?\s+(\d{1,4}(?:\.\d+)?)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(?:[A-Za-z]{1,3}|บาท|฿)?\s*$/i;
-  const FOOT=/(item\(s\)|subtotal after|original price|shipping|total amount|amount payable|รวมเงิน|ยอดรวม|รวมทั้งสิ้น|ส่วนลด|discount|ค่าจัดส่ง|vat|ภาษี)/i;
-  const HEAD=/(product\s*name|ชื่อสินค้า|รายการสินค้า|description|รายการ)/i;
-  const L=lines.map(l=>({...l,t:String(l.t||'').replace(/\s+/g,' ').trim()})).filter(l=>l.t).sort((a,b)=>a.y0-b.y0);
-  let hi=L.findIndex(l=>HEAD.test(l.t)&&/(qty|quantity|จำนวน|price|ราคา)/i.test(l.t));
-  const hasIdx=hi>=0&&/^(#|no\.?|ลำดับ|item)\b/i.test(L[hi].t);
-  const start=hi>=0?hi+1:0;
-  const num=x=>parseFloat(String(x).replace(/,/g,''));
-  const anchors=[];let end=L.length;
-  for(let i=start;i<L.length;i++){
-    const l=L[i];
-    const m=ANC.exec(l.t);
-    if(m){
-      if(FOOT.test(l.t.slice(0,m.index))&&!/\d/.test(l.t.slice(0,m.index)))break;
-      let p=num(m[1]),q=num(m[2]),t=num(m[3]),chk=false;
-      const ok=(p,q,t)=>q>0&&Math.abs(p*q-t)<=Math.max(.6,t*.02);
-      if(!ok(p,q,t)){
-        if(ok(p/100,q,t)){p=p/100}
-        else if(ok(t/q,q,t)&&false){}
-        else chk=true;
-      }
-      if(!Number.isInteger(q)&&q>999)continue;
-      let name=l.t.slice(0,m.index).trim();
-      if(hasIdx||/^\d{1,2}\s+\S/.test(name))name=name.replace(/^\S{1,2}\s+(?=\S)/,'');
-      anchors.push({i,y:(l.y0+l.y1)/2,p,q,t,chk,parts:[[l.y0,name]]});
-    }else if(anchors.length&&FOOT.test(l.t)){end=i;break}
-    else if(anchors.length&&/^(item\(s\)|subtotal)/i.test(l.t)){end=i;break}
+const numT=s=>{s=String(s).replace(/[^\d.,]/g,'');const d=s.split('.');if(d.length>2)s=d.slice(0,-1).join('')+'.'+d[d.length-1];return parseFloat(s.replace(/,/g,''))};
+const okPQT=(p,q,t)=>q>0&&p>=0&&Math.abs(p*q-t)<=Math.max(.05,t*.001);
+const FOOTR=/(ค่าสินค้าทั้งหมด|ส่วนลดท้ายบิล|ชำระเงินสด|รวมเป็นเงิน|หักส่วนลด|ยอดหลังหัก|จำนวนเงินสุทธิ|item\(s\)|subtotal after|original price|shipping|total amount|amount payable|รวมเงิน|ยอดรวม|รวมทั้งสิ้น|ยอดสุทธิ|grand total|discount)/i;
+const MARKR=/(ค่าสินค้าทั้งหมด|total amount payable|amount payable|ยอดชำระ|ยอดสุทธิ|รวมทั้งสิ้น|grand total|ยอดหลังหักส่วนลด|ชำระเงินสด)\D{0,40}?(\d[\d.,]*\d)/i;
+function fixRow(p,q,t){ // ตรวจ ราคา×จำนวน=ยอด และซ่อมจุดทศนิยม/ตัวเลขที่ OCR อ่านผิด
+  if(okPQT(p,q,t))return{p,q,t,chk:false};
+  if(t>0&&q>0){
+    if(okPQT(p/100,q,t))return{p:p/100,q,t,chk:true};
+    if(okPQT(p,q,t/100))return{p,q,t:t/100,chk:true};
+    const t2=t>p*q*30?t/100:t;
+    return{p,q,t:Math.round(p*q*100)/100,chk:true,alt:{p:Math.round(t2/q*100)/100,t:t2}};
   }
+  return{p,q,t,chk:true};
+}
+const cleanName=n=>String(n).replace(/([฀-๿])\s+(?=[฀-๿])/g,'$1').replace(/^(?:[^฀-๿A-Za-z0-9(\["]{1,3}|[A-Za-z]\s|[#\d]{1,2}\s)+/,'').replace(/[|~_=]+/g,' ').replace(/\s+/g,' ').trim().replace(/^[a-z]{1,2}\s+(?=\S)/,'').replace(/(?:\s+[^\s\w)\]"])+$/,'').replace(/[”’'`|:;,.\-๐-๙]+$/,'').split(' ').filter(w=>!/^(?:[”’'`|:;,.\-]+|#\d)$/.test(w)).join(' ').trim().slice(0,160);
+const useful=l=>{const th=(l.t.match(/[\u0E00-\u0E7F]/g)||[]).length,en=(l.t.match(/[A-Za-z]/g)||[]).length;return (th>=3||en>=4||(en>=2&&/\d/.test(l.t)&&(l.c==null||l.c>=55)))&&(l.c==null||l.c>=40)};
+function prep(lines){return lines.map(l=>({...l,t:String(l.t||'').replace(/\s+/g,' ').trim()})).filter(l=>l.t).sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1))}
+function findStart(L){
+  let hi=-1;for(let i=0;i<L.length;i++){if(/QTY.*PRICE/i.test(L[i].t)||(/(product\s*name|ชื่อสินค้า|รหัสสินค้า|รายการสินค้า|description)/i.test(L[i].t)&&/(qty|quantity|จำนวน|price|ราคา|หน่วยละ)/i.test(L[i].t))){hi=i;break}}
+  if(hi<0)for(let i=0;i<L.length;i++)if(/(รายละเอียดสินค้า|รหัสสินค้า)/.test(L[i].t)){hi=i;break}
+  return hi;
+}
+/* A: ตารางแบบ ราคา จำนวน ยอด คนละคอลัมน์ ชื่อหลายบรรทัด (เช่น Shopee) */
+function stratA(L,hi){
+  const ANC=/(\d[\d,]*(?:\.\d{1,2})?)\s*(?:[A-Za-z]{1,3}|บาท|฿)?\s+(\d{1,4}(?:\.\d+)?)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(?:[A-Za-z]{1,3}|บาท|฿)?\s*$/i;
+  const hasIdx=hi>=0&&/^(#|no\.?|ลำดับ|item)\b/i.test(L[hi].t),anchors=[];let end=L.length;
+  for(let i=hi+1;i<L.length;i++){const l=L[i],m=ANC.exec(l.t);
+    if(m){const pre=l.t.slice(0,m.index);if(FOOTR.test(pre)&&!/\d/.test(pre))break;
+      if(!/\./.test(m[1])||/\./.test(m[2]))continue;
+      const f=fixRow(numT(m[1]),numT(m[2]),numT(m[3]));if(!(f.q>0&&f.q<10000))continue;
+      let name=pre.trim();if(hasIdx||/^\d{1,2}\s+\S/.test(name))name=name.replace(/^\S{1,2}\s+(?=\S)/,'');
+      anchors.push({i,y:(l.y0+l.y1)/2,h:l.y1-l.y0,...f,parts:[[l.y0,name]]});
+    }else if(anchors.length&&FOOTR.test(l.t)){end=i;break}}
   if(!anchors.length)return null;
   const ai=new Set(anchors.map(a=>a.i));
-  for(let i=start;i<end;i++){
-    if(ai.has(i))continue;const l=L[i];if(FOOT.test(l.t))continue;
-    const y=(l.y0+l.y1)/2;let best=null,bd=1e9;
-    for(const a of anchors){const d=Math.abs(a.y-y);if(d<bd-1e-6){bd=d;best=a}}
-    const gap=(L[anchors[0].i].y1-L[anchors[0].i].y0)*3;
-    if(best&&bd<=Math.max(gap,60))best.parts.push([l.y0,l.t]);
+  for(let i=hi+1;i<end;i++){if(ai.has(i))continue;const l=L[i];if(FOOTR.test(l.t)||!useful(l))continue;
+    const y=(l.y0+l.y1)/2;let best=null,bd=1e9;for(const a of anchors){const d=Math.abs(a.y-y);if(d<bd-1e-6){bd=d;best=a}}
+    if(best&&bd<=Math.max(best.h*3,60))best.parts.push([l.y0,l.t])}
+  return{rows:anchors.map(a=>({name:cleanName(a.parts.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' ')),qty:a.q,cost:a.p,sub:a.t,chk:a.chk,alt:a.alt,unit:'',code:''})),end};
+}
+/* B: ใบเสร็จความร้อน — ชื่อ (1–2 บรรทัด) แล้วบรรทัด "จำนวน หน่วย x ราคา = ยอด" */
+function stratB(L,hi){
+  const ANC=/^(?:\S{1,2}\s+){0,2}(\d[\d,]*(?:\.\d+)?)\s*([^\d\s=xX×*%«]{0,8})\s*[xX×*%«]\s*(\d[\d.,]*\d)\s*(?:[=\-*:~]\s*)?(\d[\d.,]*\d)?/;
+  const rows=[];let buf=[],end=L.length;
+  for(let i=hi+1;i<L.length;i++){const l=L[i],m=ANC.exec(l.t);
+    if(m&&!(m[2]===''&&!/\./.test(m[1]))){const q=numT(m[1]),p0=numT(m[3]);let t=m[4]?numT(m[4]):NaN;
+      let f;if(!isNaN(t))f=fixRow(p0,q,t);else f={p:p0,q,t:p0*q,chk:true};
+      if(q>0&&q<100000&&buf.length){rows.push({name:cleanName(buf.map(x=>x.t).join(' ')),qty:f.q,cost:f.p,sub:f.t,chk:f.chk,alt:f.alt,unit:(m[2]||'').trim(),code:''})}
+      buf=[];
+    }else if(rows.length&&FOOTR.test(l.t)){end=i;break}
+    else if(useful(l)&&!FOOTR.test(l.t))buf.push(l);
+    else if(/^[\d.,\s=]+$/.test(l.t)){}
   }
-  const rows=anchors.map(a=>({name:a.parts.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' ').replace(/([฀-๿])\s+(?=[฀-๿])/g,'$1').replace(/\s+/g,' ').trim().slice(0,160),qty:a.q,cost:a.p,sub:a.q*a.p,chk:a.chk}));
-  let payable=0;
-  for(const l of L){const m=/(total amount payable|amount payable|ยอดชำระ|ยอดสุทธิ|รวมทั้งสิ้น|grand total)\D*(\d[\d,]*\.\d{2})/i.exec(l.t);if(m)payable=num(m[2])}
-  const sum=rows.reduce((s,r)=>s+r.sub,0);
-  return{rows,payable,sum,ratio:payable>0&&sum>0&&payable<sum*0.995&&payable>sum*0.3?payable/sum:1};
+  return rows.length?{rows,end}:null;
+}
+/* C: แถวเดียวจบ — [ลำดับ] [รหัส] ชื่อ [จำนวน+หน่วย] ราคา [ส่วนลด] ยอด (ใบส่งของพิมพ์ดอต/ทั่วไป) */
+function stratC(L,hi){
+  const rows=[];
+  for(let i=hi+1;i<L.length;i++){const l=L[i];let t=l.t;
+    if(rows.length&&/(รวมเป็นเงิน|หักส่วนลด|ยอดหลัง|รวมเงิน|ยอดรวม|total)/i.test(t))break;
+    if(/\d[\d.,]*\s*[^\d\s]{0,8}\s*[xX×*%«]\s*\d[\d.,]*\d/.test(t))continue;
+    const dec=[...t.matchAll(/\d[\d,]*\.\d{2}(?!\d)/g)];if(dec.length<2)continue;
+    const last=dec[dec.length-1],prev=dec[dec.length-2];
+    const amount=numT(last[0]),price=numT(prev[0]);
+    let head=t.slice(0,prev.index).trim();
+    // จำนวน+หน่วย ท้ายชื่อ  เช่น "1เส้น" "2 อัน"
+    let q=NaN,unit='';const mq=/(\d+(?:\.\d+)?)\s*([฀-๿a-zA-Z]{1,8})\s*$/.exec(head);
+    const mi=/\s(\d+(?:\.\d+)?)\s*$/.exec(head);
+    if(mi&&okPQT(price,parseFloat(mi[1]),amount)){q=parseFloat(mi[1]);head=head.slice(0,mi.index).trim()}
+    else if(mq&&mq.index>0){q=parseFloat(mq[1]);unit=mq[2];head=head.slice(0,mq.index).trim()}
+    else{const mu=/\s([฀-๿]{2,6})\s*$/.exec(head);if(mu&&!/\d/.test(mu[1])){unit=mu[1].replace(/^[ก-๙]/,c=>c);head=head.slice(0,mu.index).trim()}}
+    let chk=false;
+    if(!(q>0&&okPQT(price,q,amount))){const q2=amount/price;if(price>0&&Math.abs(q2-Math.round(q2))<.02&&Math.round(q2)>0){q=Math.round(q2);if(!(mq))chk=true}else{chk=true;if(!(q>0))q=1}}
+    head=head.replace(/^(?:[๐-๙]|[^\w\u0E00-\u0E7F])+\s*/,'');
+    let code='';const mc=/^\d{1,2}\s+(\d{6,13})\s+/.exec(head)||/^(\d{6,13})\s+/.exec(head);
+    if(mc){code=mc[1];head=head.slice(mc[0].length)}else head=head.replace(/^\d{1,2}\s+(?=\S)/,'');
+    const name=cleanName(head);if(!/[฀-๿a-zA-Z]{2,}/.test(name))continue;
+    rows.push({name,qty:q,cost:price,sub:amount,chk,unit,code});
+  }
+  return rows.length?{rows}:null;
+}
+function parseInvoice(lines){
+  const L=prep(lines);const hi=findStart(L);
+  const R=[stratA(L,hi),stratB(L,hi),stratC(L,hi)];
+  let best=null,bs=0;R.forEach((r,i)=>{if(r&&r.rows.length>bs){bs=r.rows.length;best=r}});
+  if(!best)return null;
+  let payable=0;for(const l of L){const m=MARKR.exec(l.t);if(m){const v=numT(m[2]);if(v>payable)payable=v}}
+  const fl=best.rows.filter(r=>r.alt);
+  if(payable>0&&fl.length&&fl.length<=10){
+    const base=best.rows.reduce((s,r)=>s+r.sub,0)-fl.reduce((s,r)=>s+r.sub,0);let bm=0,bd=1e9;
+    for(let m=0;m<(1<<fl.length);m++){let t=base;fl.forEach((r,i)=>{t+=(m>>i&1)?r.alt.t:r.sub});const d=Math.abs(t-payable);if(d<bd-1e-9){bd=d;bm=m}}
+    if(bd<0.51)fl.forEach((r,i)=>{if(bm>>i&1){r.cost=r.alt.p;r.sub=r.alt.t}});
+  }
+  const sum=best.rows.reduce((s,r)=>s+(r.cost*r.qty),0);
+  return{rows:best.rows,payable,sum,ratio:payable>0&&sum>0&&payable<sum*0.97&&payable>sum*0.3?payable/sum:1};
+}
+function rotCanvas(src,rot,maxSide){
+  let sc=maxSide?Math.min(1,maxSide/Math.max(src.width,src.height)):1;const rw=Math.round(src.width*sc),rh=Math.round(src.height*sc),sw=rot%180?rh:rw,sh=rot%180?rw:rh;
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d');g.translate(sw/2,sh/2);g.rotate(rot*Math.PI/180);g.drawImage(src,-rw/2,-rh/2,rw,rh);return c;
+}
+async function pickRot(w,img){ // ภาพถ่ายหมุนข้าง: ลองหมุนแล้วเลือกทิศที่ OCR มั่นใจที่สุด
+  let c0=0,bc=-1,best=0;
+  for(const r of[0,270,90,180]){const{data}=await w.recognize(rotCanvas(img,r,800));
+    if(r===0){c0=bc=data.confidence;if(c0>=70)return 0}else if(data.confidence>bc){bc=data.confidence;best=r}}
+  return bc>c0+8?best:0;
 }
 async function xScan(file){
   const pg=$('#xprog');const say=t=>{if(pg)pg.textContent=t};
@@ -823,10 +884,10 @@ async function xScan(file){
     say('กำลังโหลดตัวอ่านภาพ... (ครั้งแรกอาจใช้เวลาโหลดโมเดลภาษาไทย 10–20 วินาที)');await loadTess();
     const img=await prepImg(file);
     const w=await Tesseract.createWorker('tha+eng',1,{logger:m=>{if(m.status==='recognizing text')say('กำลังอ่านข้อความ '+Math.round(m.progress*100)+'%')}});
-    const{data}=await w.recognize(img);await w.terminate();
-    const lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(pp=>(pp.lines||[]).forEach(l=>lines.push({t:l.text,x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}))));
+    say('กำลังตรวจทิศทางภาพ...');const rot=await pickRot(w,img);if(rot)say('หมุนภาพให้ตรงแล้ว กำลังอ่านข้อความ...');const{data}=await w.recognize(rot?rotCanvas(img,rot,0):img);await w.terminate();
+    const lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(pp=>(pp.lines||[]).forEach(l=>lines.push({t:l.text,c:Math.round(l.confidence),x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}))));
     const INV=lines.length?parseInvoice(lines):null;let rows,ratio=1;
-    if(INV&&INV.rows.length){ratio=INV.ratio;rows=INV.rows.map(r=>{const m=bestProduct(r.name);return{name:m?m.name:r.name,pid:m?m.id:'',qty:r.qty,cost:r.cost,c0:r.cost,chk:r.chk}});if(ratio<1)rows.forEach(r=>r.cost=r2(r.c0*ratio))}
+    if(INV&&INV.rows.length){ratio=INV.ratio;rows=INV.rows.map(r=>{const m=(r.code&&S.products.find(p=>p.code&&p.code.toLowerCase()===r.code.toLowerCase()))||bestProduct(r.name);return{name:m?m.name:r.name,pid:m?m.id:'',qty:r.qty,cost:r.cost,c0:r.cost,chk:r.chk,unit:r.unit,code:r.code}});if(ratio<1)rows.forEach(r=>r.cost=r2(r.c0*ratio))}
     else rows=parseReceipt(data.text);
     if(!$('#xi')){return}
     [...document.querySelectorAll('#xi .xr')].forEach(r=>{if(!r.querySelector('.xp').value.trim())r.remove()});
