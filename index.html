@@ -597,7 +597,7 @@ function exForm(id){
    <label class="f">หัก ณ ที่จ่าย<select name="wht">${[0,1,2,3,5].map(v=>`<option value="${v}" ${+e.wht===v?'selected':''}>${v?v+'%':'ไม่หัก'}</option>`).join('')}</select></label>
    <label class="f">สถานะ<select name="status"><option value="paid" ${e.status==='paid'?'selected':''}>จ่ายแล้ว</option><option value="unpaid" ${e.status==='unpaid'?'selected':''}>รอจ่าย</option></select></label>
    <label class="chk"><input type="checkbox" name="vat" ${e.vat?'checked':''}>มีภาษีซื้อ 7%</label>
-   <div class="f" style="grid-column:1/-1"><b>สินค้าที่ซื้อเข้าคลัง (ถ้ามี)</b><span class="muted" style="font-size:13px">เลือกสินค้า ใส่จำนวนและราคาซื้อต่อหน่วย (ไม่รวม VAT) — ระบบเพิ่มสต็อกและคิดจำนวนเงินให้ · ถ้าชื่อไม่มีในรายการสินค้า จะสร้างสินค้าใหม่ให้</span><div class="row" style="margin:6px 0"><label class="btn sm">📷 ถ่ายรูปใบเสร็จ<input type="file" class="xscan" accept="image/*" capture="environment" hidden></label><label class="btn sm">🖼 เลือกรูปจากเครื่อง<input type="file" class="xscan" accept="image/*" hidden></label></div><span id="xprog" class="muted" style="font-size:13px"></span><div id="xi">${(e.items||[]).map(xrow).join('')}</div><datalist id="xpl">${pickOpts()}</datalist><div><button type="button" class="btn sm" data-xadd>+ เพิ่มสินค้า</button></div></div>`,
+   <div class="f" style="grid-column:1/-1"><b>สินค้าที่ซื้อเข้าคลัง (ถ้ามี)</b><span class="muted" style="font-size:13px">เลือกสินค้า ใส่จำนวนและราคาซื้อต่อหน่วย (ไม่รวม VAT) — ระบบเพิ่มสต็อกและคิดจำนวนเงินให้ · ถ้าชื่อไม่มีในรายการสินค้า จะสร้างสินค้าใหม่ให้</span><div class="row" style="margin:6px 0"><label class="btn sm">📷 ถ่ายรูปใบเสร็จ<input type="file" class="xscan" accept="image/*" capture="environment" hidden></label><label class="btn sm">🖼 เลือกรูปจากเครื่อง<input type="file" class="xscan" accept="image/*" hidden></label></div><span id="xprog" class="muted" style="font-size:13px"></span><div id="xopt"></div><div id="xi">${(e.items||[]).map(xrow).join('')}</div><datalist id="xpl">${pickOpts()}</datalist><div><button type="button" class="btn sm" data-xadd>+ เพิ่มสินค้า</button></div></div>`,
    f=>{const its=xCollect();its.forEach(x=>{pById(x.pid).track=true});const o={...e,...f,amount:+f.amount,wht:+f.wht,vat:!!f.vat,items:its};if(id){S.expenses[S.expenses.findIndex(x=>x.id===id)]=o}else{o.id=uid();o.no='EX'+o.date.slice(0,7).replace('-','')+String(S.expenses.length+1).padStart(4,'0');S.expenses.push(o)}},id?['expenses',id]:null);
 }
 
@@ -726,7 +726,7 @@ function bulkForm(){
      fmsg={t:`ตั้งราคาขาย ${prev.length} รายการ (ต้นทุน +${pct}%)`,u:()=>{prev.forEach(([p,v])=>p.price=v);save();render();toast('กู้คืนราคาเดิมแล้ว')}}});
 }
 /* ---- ฟอร์มค่าใช้จ่าย: รายการสินค้าที่ซื้อเข้าคลัง ---- */
-const xrow=it=>`<div class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="จำนวน" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="ราคา/หน่วย" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
+const xrow=it=>`<div${it.c0?` data-c0="${it.c0}"`:''} class="xr${it.pid||!String(it.name||'').trim()?'':' new'}${it.chk?' chk':''}"><input class="xp" list="xpl" placeholder="พิมพ์ค้นหาสินค้า" value="${esc(it.name||'')}" autocomplete="off"><input type="hidden" class="xid" value="${esc(it.pid||'')}"><input class="xq" type="number" min="0" step="any" placeholder="จำนวน" value="${it.qty||''}"><input class="xc" type="number" min="0" step="any" placeholder="ราคา/หน่วย" value="${it.cost??''}"><button type="button" class="btn sm danger" data-xrm aria-label="ลบ">×</button></div>`;
 function xRecalc(){const f=$('#gf');if(!f)return;let s=0,n=0;f.querySelectorAll('.xr').forEach(r=>{const q=+r.querySelector('.xq').value,c=+r.querySelector('.xc').value;if(q>0&&c>=0&&(r.querySelector('.xid').value||r.querySelector('.xp').value.trim())){s+=q*c;n++}});if(n&&f.elements.amount)f.elements.amount.value=r2(s)}
 function xCollect(){return[...document.querySelectorAll('#gf .xr')].map(r=>{let pid=r.querySelector('.xid').value;const name=r.querySelector('.xp').value.trim(),qty=+r.querySelector('.xq').value||0,cost=+r.querySelector('.xc').value||0;if(!pid&&name&&qty>0){const p={id:uid(),code:'',name,unit:'ชิ้น',price:sellFrom(cost,mkUp()),buyPrice:cost,cat:'',desc:'',barcode:'',track:true,minStock:0};S.products.push(p);pid=p.id}return{pid,name,qty,cost}}).filter(x=>x.pid&&x.qty>0&&pById(x.pid))}
 /* ---- ถ่ายรูปใบเสร็จ/ใบส่งของ → รายการสินค้าที่ซื้อเข้าคลัง (OCR ในเบราว์เซอร์) ---- */
@@ -763,6 +763,51 @@ function parseReceipt(text){
   }
   return rows;
 }
+function parseInvoice(lines){
+  const money=/(-?\d[\d,]*\.\d{1,2}|\d{1,3}(?:,\d{3})+|\d+)/;
+  const ANC=/(\d[\d,]*(?:\.\d{1,2})?)\s*(?:[A-Za-z]{1,3}|บาท|฿)?\s+(\d{1,4}(?:\.\d+)?)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(?:[A-Za-z]{1,3}|บาท|฿)?\s*$/i;
+  const FOOT=/(item\(s\)|subtotal after|original price|shipping|total amount|amount payable|รวมเงิน|ยอดรวม|รวมทั้งสิ้น|ส่วนลด|discount|ค่าจัดส่ง|vat|ภาษี)/i;
+  const HEAD=/(product\s*name|ชื่อสินค้า|รายการสินค้า|description|รายการ)/i;
+  const L=lines.map(l=>({...l,t:String(l.t||'').replace(/\s+/g,' ').trim()})).filter(l=>l.t).sort((a,b)=>a.y0-b.y0);
+  let hi=L.findIndex(l=>HEAD.test(l.t)&&/(qty|quantity|จำนวน|price|ราคา)/i.test(l.t));
+  const hasIdx=hi>=0&&/^(#|no\.?|ลำดับ|item)\b/i.test(L[hi].t);
+  const start=hi>=0?hi+1:0;
+  const num=x=>parseFloat(String(x).replace(/,/g,''));
+  const anchors=[];let end=L.length;
+  for(let i=start;i<L.length;i++){
+    const l=L[i];
+    const m=ANC.exec(l.t);
+    if(m){
+      if(FOOT.test(l.t.slice(0,m.index))&&!/\d/.test(l.t.slice(0,m.index)))break;
+      let p=num(m[1]),q=num(m[2]),t=num(m[3]),chk=false;
+      const ok=(p,q,t)=>q>0&&Math.abs(p*q-t)<=Math.max(.6,t*.02);
+      if(!ok(p,q,t)){
+        if(ok(p/100,q,t)){p=p/100}
+        else if(ok(t/q,q,t)&&false){}
+        else chk=true;
+      }
+      if(!Number.isInteger(q)&&q>999)continue;
+      let name=l.t.slice(0,m.index).trim();
+      if(hasIdx||/^\d{1,2}\s+\S/.test(name))name=name.replace(/^\S{1,2}\s+(?=\S)/,'');
+      anchors.push({i,y:(l.y0+l.y1)/2,p,q,t,chk,parts:[[l.y0,name]]});
+    }else if(anchors.length&&FOOT.test(l.t)){end=i;break}
+    else if(anchors.length&&/^(item\(s\)|subtotal)/i.test(l.t)){end=i;break}
+  }
+  if(!anchors.length)return null;
+  const ai=new Set(anchors.map(a=>a.i));
+  for(let i=start;i<end;i++){
+    if(ai.has(i))continue;const l=L[i];if(FOOT.test(l.t))continue;
+    const y=(l.y0+l.y1)/2;let best=null,bd=1e9;
+    for(const a of anchors){const d=Math.abs(a.y-y);if(d<bd-1e-6){bd=d;best=a}}
+    const gap=(L[anchors[0].i].y1-L[anchors[0].i].y0)*3;
+    if(best&&bd<=Math.max(gap,60))best.parts.push([l.y0,l.t]);
+  }
+  const rows=anchors.map(a=>({name:a.parts.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' ').replace(/([฀-๿])\s+(?=[฀-๿])/g,'$1').replace(/\s+/g,' ').trim().slice(0,160),qty:a.q,cost:a.p,sub:a.q*a.p,chk:a.chk}));
+  let payable=0;
+  for(const l of L){const m=/(total amount payable|amount payable|ยอดชำระ|ยอดสุทธิ|รวมทั้งสิ้น|grand total)\D*(\d[\d,]*\.\d{2})/i.exec(l.t);if(m)payable=num(m[2])}
+  const sum=rows.reduce((s,r)=>s+r.sub,0);
+  return{rows,payable,sum,ratio:payable>0&&sum>0&&payable<sum*0.995&&payable>sum*0.3?payable/sum:1};
+}
 async function xScan(file){
   const pg=$('#xprog');const say=t=>{if(pg)pg.textContent=t};
   try{
@@ -770,10 +815,14 @@ async function xScan(file){
     const img=await prepImg(file);
     const w=await Tesseract.createWorker('tha+eng',1,{logger:m=>{if(m.status==='recognizing text')say('กำลังอ่านข้อความ '+Math.round(m.progress*100)+'%')}});
     const{data}=await w.recognize(img);await w.terminate();
-    const rows=parseReceipt(data.text);
+    const lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(pp=>(pp.lines||[]).forEach(l=>lines.push({t:l.text,x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}))));
+    const INV=lines.length?parseInvoice(lines):null;let rows,ratio=1;
+    if(INV&&INV.rows.length){ratio=INV.ratio;rows=INV.rows.map(r=>{const m=bestProduct(r.name);return{name:m?m.name:r.name,pid:m?m.id:'',qty:r.qty,cost:r.cost,c0:r.cost,chk:r.chk}});if(ratio<1)rows.forEach(r=>r.cost=r2(r.c0*ratio))}
+    else rows=parseReceipt(data.text);
     if(!$('#xi')){return}
     [...document.querySelectorAll('#xi .xr')].forEach(r=>{if(!r.querySelector('.xp').value.trim())r.remove()});
     $('#xi').insertAdjacentHTML('beforeend',rows.map(xrow).join(''));xRecalc();
+    {const o=$('#xopt');if(o)o.innerHTML=ratio<1?`<label class="chk"><input type="checkbox" id="xdisc" data-ratio="${ratio}" checked>ปรับต้นทุนตามส่วนลดท้ายบิล (×${r2(ratio)}) — ยอดรวมตรงกับที่จ่ายจริง ฿${money(INV.payable)}</label>`:''}
     say(rows.length?`อ่านได้ ${rows.length} รายการ — ตรวจชื่อ จำนวน ราคา ให้ถูกต้องก่อนบันทึก (แถวสีเหลือง = ควรตรวจ, ขอบส้ม = จะสร้างสินค้าใหม่)`:'อ่านรายการสินค้าไม่ได้ ลองถ่ายให้ตรง สว่าง และชัดขึ้น หรือกรอกเอง');
   }catch(e){console.error(e);say('อ่านรูปไม่สำเร็จ: ต้องต่ออินเทอร์เน็ต และใช้เบราว์เซอร์รุ่นใหม่ (ใช้ได้บนเว็บ GitHub Pages)')}
 }
@@ -930,7 +979,7 @@ document.addEventListener('input',e=>{
   if(t.name==='pct'&&t.form&&t.form.id==='gf'&&$('#bex')){$('#bex').textContent='฿'+money(sellFrom(100,t.value));return}
   if(t.id==='sq'){sq=t.value;$('#stbl').innerHTML=stockTable();return}
   if(t.classList.contains('xp')){const id=PICK.get(t.value);if(id){const p=pById(id),r=t.closest('.xr');r.querySelector('.xid').value=id;t.value=p.name;const c=r.querySelector('.xc'),q=r.querySelector('.xq');if(!c.value&&+p.buyPrice)c.value=p.buyPrice;if(!q.value)q.value=1}else t.closest('.xr').querySelector('.xid').value='';{const r=t.closest('.xr');r.classList.toggle('new',!r.querySelector('.xid').value&&!!t.value.trim())}xRecalc();return}
-  if(t.classList.contains('xq')||t.classList.contains('xc')){xRecalc();return}
+  if(t.classList.contains('xq')||t.classList.contains('xc')){if(t.classList.contains('xc'))t.closest('.xr').removeAttribute('data-c0');xRecalc();return}
   if(t.form&&t.form.id==='gf'&&t.form.elements.mk&&t.form.elements.price){const F=t.form.elements,cost=+F.buyPrice.value||0;
     if(t.name==='mk'){if(cost>0&&t.value!==''){F.price.value=sellFrom(cost,t.value);F.price.dataset.man='1'}return}
     if(t.name==='buyPrice'){if(F.price.dataset.man!=='1'||cost>0&&+F.price.value===0){const pc=F.mk.value===''?mkUp():+F.mk.value;F.price.value=sellFrom(cost,pc)}else if(cost>0&&+F.price.value>0)F.mk.value=Math.round((+F.price.value/cost-1)*1000)/10;return}
@@ -943,6 +992,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   {const t=e.target;
    if(t.id==='impf'){impLoad(t.files[0]);return}
+   if(t.id==='xdisc'){const k=t.checked?+t.dataset.ratio:1;document.querySelectorAll('#xi .xr[data-c0]').forEach(r=>{r.querySelector('.xc').value=r2(+r.dataset.c0*k)});xRecalc();return}
    if(t.classList&&t.classList.contains('xscan')){const f=t.files[0];t.value='';if(f)xScan(f);return}
    if(t.dataset&&t.dataset.imc!==undefined&&IM){IM.map[t.dataset.imc]=t.value;render();return}
    if(t.dataset&&t.dataset.imo&&IM){const k=t.dataset.imo;IM.opt[k]=t.type==='checkbox'?t.checked:t.value;render();return}}
