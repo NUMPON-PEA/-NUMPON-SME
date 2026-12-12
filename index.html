@@ -878,9 +878,38 @@ async function pickRot(w,img){ // ภาพถ่ายหมุนข้าง:
     if(r===0){c0=bc=data.confidence;if(c0>=70)return 0}else if(data.confidence>bc){bc=data.confidence;best=r}}
   return bc>c0+8?best:0;
 }
+async function aiJpeg(file){
+  const bmp=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1];
+}
+/* อ่านด้วย AI (Supabase Edge Function read-receipt) → null ถ้าใช้ไม่ได้ ให้ถอยไป OCR */
+async function aiRead(file,say){
+  if(typeof sb==='undefined'||!sb)return null;
+  try{
+    say('AI กำลังอ่านบิล...');
+    const image=await aiJpeg(file);
+    const{data,error}=await sb.functions.invoke('read-receipt',{body:{image,mime:'image/jpeg'}});
+    if(error||!data||data.error||!Array.isArray(data.items))return null;
+    if(!data.items.length)return null;
+    const sum=data.items.reduce((a,i)=>a+i.qty*i.unit_cost,0),pay=data.total_payable;
+    const ratio=pay&&sum>0&&pay<sum*.97&&pay>sum*.3?pay/sum:1;
+    const rows=data.items.map(r=>{const m=(r.code&&S.products.find(p=>p.code&&p.code.toLowerCase()===String(r.code).toLowerCase()))||bestProduct(r.name);
+      return{name:m?m.name:r.name,pid:m?m.id:'',qty:r.qty,cost:ratio<1?r2(r.unit_cost*ratio):r.unit_cost,c0:r.unit_cost,unit:r.unit||'',code:r.code||''}});
+    return{rows,ratio,payable:pay};
+  }catch(e){console.warn('ai read failed',e);return null}
+}
 async function xScan(file){
   const pg=$('#xprog');const say=t=>{if(pg)pg.textContent=t};
   try{
+    const ai=await aiRead(file,say);
+    if(ai){
+      if(!$('#xi'))return;
+      [...document.querySelectorAll('#xi .xr')].forEach(r=>{if(!r.querySelector('.xp').value.trim())r.remove()});
+      $('#xi').insertAdjacentHTML('beforeend',ai.rows.map(xrow).join(''));xRecalc();
+      const o=$('#xopt');if(o)o.innerHTML=ai.ratio<1?`<label class="chk"><input type="checkbox" id="xdisc" data-ratio="${ai.ratio}" checked>ปรับต้นทุนตามส่วนลดท้ายบิล (×${r2(ai.ratio)}) — ยอดรวมตรงกับที่จ่ายจริง ฿${money(ai.payable)}</label>`:'';
+      say(`AI อ่านได้ ${ai.rows.length} รายการ — ตรวจชื่อ จำนวน ราคา ก่อนบันทึก (ขอบส้ม = จะสร้างสินค้าใหม่)`);return;
+    }
     say('กำลังโหลดตัวอ่านภาพ... (ครั้งแรกอาจใช้เวลาโหลดโมเดลภาษาไทย 10–20 วินาที)');await loadTess();
     const img=await prepImg(file);
     const w=await Tesseract.createWorker('tha+eng',1,{logger:m=>{if(m.status==='recognizing text')say('กำลังอ่านข้อความ '+Math.round(m.progress*100)+'%')}});

@@ -5,6 +5,14 @@
 
 พัฒนาโดย นำพล บุญมีมาก
 
+## AI อ่านบิล (Claude vision)
+
+หน้าบันทึกค่าใช้จ่าย → ถ่ายรูปบิล จะเรียก Edge Function `read-receipt` (โฟลเดอร์ `supabase/functions/read-receipt`) ให้ Claude อ่านรายการ จำนวน ราคาต่อหน่วย ถ้าใช้ไม่ได้จะถอยไปใช้ OCR ในเบราว์เซอร์อัตโนมัติ
+
+ตั้งค่า: Supabase Dashboard → Edge Functions → Secrets เพิ่ม `ANTHROPIC_API_KEY` (ห้ามใส่ในโค้ด/config.js)
+ตัวเลือก: `ALLOWED_EMAILS` (คั่นด้วย , ค่าเริ่มต้น numpon.boo.pea@gmail.com), `RECEIPT_MODEL`
+รูปบิลจะถูกส่งไปที่ Anthropic และคิดค่า API แยกจากแพ็กเกจ Claude
+
 ## ความสามารถ
 
 - ใบเสนอราคา → ใบแจ้งหนี้ → ใบเสร็จรับเงิน/ใบกำกับภาษี แปลงต่อกันได้ในคลิกเดียว
