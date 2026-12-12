@@ -29,7 +29,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return json({ error: "ai_not_configured" }, 503);
+  const gkey = Deno.env.get("GEMINI_API_KEY");
+  if (!key && !gkey) return json({ error: "ai_not_configured" }, 503);
 
   // ต้องล็อกอิน และอีเมลต้องอยู่ในรายชื่อที่อนุญาต (กันคนอื่นสมัครแล้วใช้โควตา AI)
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -48,25 +49,43 @@ Deno.serve(async (req: Request) => {
   const img = (body.image || "").replace(/^data:[^,]+,/, "");
   if (!img || img.length > 7_000_000) return json({ error: "image_missing_or_too_large" }, 413);
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 4000,
-      messages: [{ role: "user", content: [
-        { type: "image", source: { type: "base64", media_type: mime, data: img } },
-        { type: "text", text: PROMPT },
-      ] }],
-    }),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    console.error("anthropic", r.status, t.slice(0, 300));
-    return json({ error: "ai_failed", status: r.status }, 502);
+  let text = "";
+  if (gkey) {
+    const gm = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": gkey, "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ inline_data: { mime_type: mime, data: img } }, { text: PROMPT }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0 },
+      }),
+    });
+    if (!r.ok) {
+      console.error("gemini", r.status, (await r.text()).slice(0, 300));
+      return json({ error: "ai_failed", status: r.status }, 502);
+    }
+    const out = await r.json();
+    text = (out.candidates?.[0]?.content?.parts || []).map((c: { text?: string }) => c.text || "").join("");
+  } else {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4000,
+        messages: [{ role: "user", content: [
+          { type: "image", source: { type: "base64", media_type: mime, data: img } },
+          { type: "text", text: PROMPT },
+        ] }],
+      }),
+    });
+    if (!r.ok) {
+      console.error("anthropic", r.status, (await r.text()).slice(0, 300));
+      return json({ error: "ai_failed", status: r.status }, 502);
+    }
+    const out = await r.json();
+    text = (out.content || []).map((c: { text?: string }) => c.text || "").join("");
   }
-  const out = await r.json();
-  const text: string = (out.content || []).map((c: { text?: string }) => c.text || "").join("");
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return json({ error: "ai_bad_output" }, 502);
   try {
