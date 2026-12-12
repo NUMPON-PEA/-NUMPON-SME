@@ -389,7 +389,6 @@ function dashboard(){
   return`<section class="banner"><div class="bn-text"><small>ภาพรวมธุรกิจ · ${TM[tm-1]} ${ty+543}</small><h1>สวัสดี ${esc(S.company.name)}</h1><p>ใบเสนอราคา ใบแจ้งหนี้ และบัญชี สำหรับงานติดตั้งไฟฟ้าและโซลาร์เซลล์</p>
   <div class="row"><button class="btn volt" data-new="QT">${KI.bolt}สร้างใบเสนอราคา</button><button class="btn ghost" data-new="IV">+ ใบแจ้งหนี้</button></div></div>
   <svg class="bn-art" viewBox="0 0 280 220" aria-hidden="true"><defs><linearGradient id="bgv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a800"/></linearGradient></defs><g fill="none" stroke="#fff" stroke-opacity=".16"><circle cx="150" cy="110" r="52"/><circle cx="150" cy="110" r="84"/><circle cx="150" cy="110" r="116" stroke-dasharray="3 7"/></g><path d="M160 8 78 124h56l-22 88 98-128h-58z" fill="url(#bgv)"/></svg></section>
-  <p class="sample">แสดงข้อมูลตัวอย่าง ข้อมูลที่คุณบันทึกจะเก็บไว้ในเบราว์เซอร์นี้ <button data-reset>เริ่มใหม่ด้วยข้อมูลตัวอย่าง</button> <button data-wipe>ล้างข้อมูลทั้งหมด</button></p>
   <div class="kpis">
    <div class="kpi hero"><i class="ki">${KI.bolt}</i><span>กำไรเดือนนี้ (ก่อน VAT)</span><b>${I-E<0?'−':''}฿${money(Math.abs(I-E))}</b><span>รายรับ ฿${money(I)} · รายจ่าย ฿${money(E)}</span></div>
    <div class="kpi"><i class="ki">${KI.recv}</i><span>ลูกหนี้ค้างรับ</span><b>฿${money(arSum)}</b><span>${ar.length} ใบ${over.length?` · <span style="color:var(--bad)">เกินกำหนด ${over.length} ใบ</span>`:''}</span></div>
