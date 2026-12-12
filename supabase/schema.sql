@@ -126,6 +126,34 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
+-- ---------- คลังสินค้า ----------
+alter table public.products add column if not exists track boolean not null default false;      -- นับสต็อกสินค้านี้
+alter table public.products add column if not exists min_stock numeric(14,3) not null default 0; -- จุดสั่งซื้อขั้นต่ำ
+alter table public.expenses add column if not exists items jsonb not null default '[]';         -- สินค้าที่ซื้อเข้าคลัง [{pid,name,qty,cost}]
+
+-- ความเคลื่อนไหวสต็อกที่บันทึกเอง: นำเข้า (import) / ปรับยอด (adjust)
+-- (รับเข้าจากค่าใช้จ่าย และตัดออกจากใบเสร็จ คำนวณจากเอกสารโดยตรง)
+create table if not exists public.stock_moves (
+  id         text primary key,
+  owner_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  product_id text not null references public.products(id) on delete cascade,
+  date       date not null default current_date,
+  qty        numeric(14,3) not null,            -- + เข้า / - ออก
+  type       text not null default 'adjust' check (type in ('import','adjust')),
+  ref        text,
+  note       text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists stock_moves_owner_idx on public.stock_moves(owner_id);
+create index if not exists stock_moves_product_idx on public.stock_moves(product_id);
+drop trigger if exists touch_stock_moves on public.stock_moves;
+create trigger touch_stock_moves before update on public.stock_moves for each row execute function public.touch_updated_at();
+alter table public.stock_moves enable row level security;
+drop policy if exists "own rows" on public.stock_moves;
+create policy "own rows" on public.stock_moves for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+
 -- ---------- วิวสรุปรายเดือน (ใช้ทำรายงาน / ภ.พ.30) ----------
 create or replace view public.monthly_summary with (security_invoker = true) as
 select owner_id, date_trunc('month', date)::date as month,
