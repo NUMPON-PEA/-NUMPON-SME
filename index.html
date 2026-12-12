@@ -590,7 +590,7 @@ function exForm(id){
   const e=S.expenses.find(x=>x.id===id)||{date:today(),vendorId:'',cat:CATS[0],desc:'',amount:'',vat:true,wht:0,status:'paid',items:[]};
   form(id?'แก้ไขค่าใช้จ่าย':'บันทึกค่าใช้จ่าย',`
    <label class="f">วันที่<input type="date" name="date" value="${e.date}" required></label>
-   <label class="f">ผู้จำหน่าย<select name="vendorId">${S.contacts.filter(c=>c.type==='vendor').map(c=>`<option value="${c.id}" ${c.id===e.vendorId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+   <label class="f">ผู้จำหน่าย<select name="vendorId"><option value="">— ไม่ระบุ —</option>${S.contacts.filter(c=>c.type==='vendor').map(c=>`<option value="${c.id}" ${c.id===e.vendorId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
    <label class="f">หมวดหมู่<select name="cat">${CATS.map(c=>`<option ${c===e.cat?'selected':''}>${c}</option>`).join('')}</select></label>
    <label class="f">รายละเอียด<input name="desc" value="${esc(e.desc)}" required></label>
    <label class="f">จำนวนเงิน (ก่อน VAT)<input name="amount" type="number" step="any" min="0" value="${e.amount}" required></label>
@@ -976,11 +976,12 @@ const MAP={
   docs:{id:'id',type:'type',no:'no',date:'date',due:'due',contactId:'contact_id',project:'project',items:'items',vat:'vat',wht:'wht',status:'status',note:'note',ref:'ref'},
   expenses:{id:'id',no:'no',date:'date',vendorId:'vendor_id',cat:'cat',desc:'description',amount:'amount',vat:'vat',wht:'wht',status:'status',items:'items'}};
 const COMAP={name:'name',taxId:'tax_id',branch:'branch',addr:'addr',phone:'phone',email:'email'};
+const FKS=new Set(['vendorId','contactId','productId']);
 const TBL=c=>c==='stock'?'stock_moves':c;
 const NUM=new Set(['price','wht','amount','buyPrice','minStock','qty']),DATE=new Set(['date','due']);
 function toRow(coll,o){
   const m=MAP[coll],r={owner_id:user.id};
-  for(const k in m){let v=o[k];if(DATE.has(k)&&!v)v=null;if(v===undefined)v=null;if(k==='track')v=!!v;if(k==='items'&&!Array.isArray(v))v=[];if(NUM.has(k))v=+v||0;r[m[k]]=v}
+  for(const k in m){let v=o[k];if(DATE.has(k)&&!v)v=null;if(v===undefined)v=null;if(k==='track')v=!!v;if(FKS.has(k)&&!v)v=null;if(k==='items'&&!Array.isArray(v))v=[];if(NUM.has(k))v=+v||0;r[m[k]]=v}
   if(coll==='docs'){const c=calc(o);Object.assign(r,{sub_total:c.sub,vat_amount:c.vat,grand_total:c.total,wht_amount:c.wht,net_total:c.net})}
   if(coll==='expenses'){const c=ecalc(o);Object.assign(r,{vat_amount:c.vat,net_total:c.net})}
   return r;
