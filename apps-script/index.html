@@ -98,6 +98,8 @@ label.f input,label.f select,label.f textarea,.items input{min-height:44px;borde
 .items{width:100%;margin-bottom:8px}
 .items td{padding:4px;border:0}
 .items input{width:100%}
+.items td.mv{white-space:nowrap}.items td.mv .btn{min-width:36px;padding:0 8px;margin-left:2px}
+#li tr:first-child [data-up],#li tr:last-child [data-down]{opacity:.35}
 .items .q{width:80px}.items .pr{width:130px}
 .foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;margin-top:8px}
 .tot{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-content:start}
@@ -201,23 +203,39 @@ const remote=()=>!!GS;
 let SHEET={url:'',name:''};
 const TABLES=['contacts','products','docs','expenses'];
 const blank=()=>({company:{name:'กิจการของฉัน',taxId:'',addr:'',phone:''},contacts:[],products:[],docs:[],expenses:[]});
-let S=null,snap=null,chain=Promise.resolve(),failed=false;
+let S=null,snap=null,chain=Promise.resolve(),failed=false,pending=0,lastSaved='',retryT=0;
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const hhmm=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
 const FN={load:'apiLoad',batch:'apiBatch',replaceAll:'apiReplaceAll'};
 const api=body=>new Promise((ok,no)=>{
  const arg=body.action==='batch'?JSON.stringify(body.ops):body.action==='replaceAll'?JSON.stringify(body.data):'';
  GS.withSuccessHandler(r=>{try{ok(JSON.parse(r))}catch(e){no(e)}}).withFailureHandler(e=>no(new Error(e&&e.message||String(e))))[FN[body.action]](arg)});
 const snapOf=()=>{const s={company:JSON.stringify(S.company)};TABLES.forEach(t=>s[t]=new Map(S[t].map(r=>[r.id,JSON.stringify(r)])));return s};
 const setSync=(st,msg)=>{const el=document.getElementById('sync');if(!el)return;el.dataset.s=st;el.textContent=msg};
-const showMode=()=>remote()?setSync(failed?'err':'ok',failed?'บันทึกไม่สำเร็จ แตะเพื่อลองใหม่':'เชื่อมต่อ Google Sheets'):setSync('demo','โหมดทดลอง เก็บในเบราว์เซอร์');
+const showMode=()=>remote()?(pending?setSync('busy','กำลังบันทึก…'):setSync(failed?'err':'ok',failed?'ยังไม่ได้บันทึก กำลังลองใหม่อัตโนมัติ':lastSaved?'บันทึกอัตโนมัติแล้ว '+lastSaved:'เชื่อมต่อ Google Sheets')):setSync('demo',lastSaved?'บันทึกในเบราว์เซอร์แล้ว '+lastSaved:'โหมดทดลอง เก็บในเบราว์เซอร์');
 function save(){
- if(!remote()){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
- if(!snap)return;
+ if(!remote()){try{localStorage.setItem(KEY,JSON.stringify(S));lastSaved=hhmm();showMode()}catch(e){}return}
+ if(!snap||!S)return;clearTimeout(retryT);
  const ops=[];if(JSON.stringify(S.company)!==snap.company)ops.push({op:'company',row:S.company});
  TABLES.forEach(t=>{const seen=new Set();S[t].forEach(r=>{seen.add(r.id);if(snap[t].get(r.id)!==JSON.stringify(r))ops.push({op:'upsert',table:t,row:r})});snap[t].forEach((_,id)=>{if(!seen.has(id))ops.push({op:'remove',table:t,id})})});
  if(!ops.length)return;
- const next=snapOf();setSync('busy','กำลังบันทึก…');
- chain=chain.then(()=>api({action:'batch',ops})).then(()=>{snap=next;failed=false;showMode()},e=>{failed=true;showMode();toast('บันทึกลง Google Sheets ไม่สำเร็จ: '+e.message)});
+ const next=snapOf();pending++;showMode();
+ chain=chain.then(()=>api({action:'batch',ops})).then(()=>{pending--;snap=next;failed=false;lastSaved=hhmm();showMode()},
+  e=>{pending--;if(!failed)toast('บันทึกลง Google Sheets ไม่สำเร็จ ระบบจะลองใหม่อัตโนมัติ: '+e.message);failed=true;showMode();retryT=setTimeout(save,15000)});
 }
+/* บันทึกค้างเมื่อเน็ตกลับมา และเตือนก่อนปิดหน้าถ้ายังมีข้อมูลที่ไม่ได้บันทึก */
+window.addEventListener('online',()=>{if(failed)save()});
+window.addEventListener('beforeunload',e=>{if(remote()&&(pending||failed)){e.preventDefault();e.returnValue=''}});
+/* ดึงข้อมูลล่าสุดจาก Sheet ทุก 60 วินาที (เห็นสิ่งที่คนอื่นในทีมบันทึก) เมื่อไม่ได้แก้อะไรอยู่ */
+async function refresh(){
+ if(!remote()||!S||pending||failed||document.hidden||ov.classList.contains('on'))return;
+ const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
+ try{const j=await api({action:'load'});if(pending||failed||ov.classList.contains('on'))return;
+  const b=blank(),n={...b,...j.data,company:{...b.company,...(j.data.company||{})}};
+  if(JSON.stringify(n)!==JSON.stringify(S)){S=n;snap=snapOf();render()}}catch(e){}
+}
+setInterval(refresh,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 async function boot(){
  showMode();
  if(!remote()){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.docs)S=seed();render();return}
@@ -237,9 +255,9 @@ const $=s=>document.querySelector(s);const main=$('#main'),ov=$('#ov'),dlg=$('#d
 let undo=null,tmr;
 const toast=(m,u)=>{$('#tmsg').textContent=m;undo=u||null;$('#tundo').style.display=u?'':'none';$('#toast').classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>$('#toast').classList.remove('on'),5000)};
 $('#tundo').onclick=()=>{if(undo){undo();save();render()}$('#toast').classList.remove('on')};
-const open=h=>{dlg.innerHTML=h;ov.classList.add('on');dlg.querySelector('input,select,button')?.focus()};
-const close=()=>{ov.classList.remove('on');dlg.innerHTML=''};
-ov.addEventListener('click',e=>{if(e.target===ov)close()});
+const open=h=>{onClose=null;dlg.innerHTML=h;ov.classList.add('on');dlg.querySelector('input,select,button')?.focus()};
+let onClose=null;
+const close=()=>{if(onClose){const f=onClose;onClose=null;try{f()}catch(e){}}ov.classList.remove('on');dlg.innerHTML=''};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
 let q='',flt='all';
 
@@ -290,7 +308,9 @@ function docList(type){
 function editor(type,id,from){
  if(!S.contacts.some(c=>c.type==='customer')){toast('เพิ่มลูกค้าในหน้าผู้ติดต่อก่อนสร้างเอกสาร');location.hash='#contacts';return}
  const t=TYPES[type];
- const d=id?JSON.parse(JSON.stringify(S.docs.find(x=>x.id===id))):from?{...JSON.parse(JSON.stringify(from)),id:null,type,no:nextNo(type),date:today,status:type==='RE'?'paid':'pending'}:{id:null,type,no:nextNo(type),contactId:S.contacts.find(c=>c.type==='customer')?.id,date:today,due:dstr(new Date(T.getFullYear(),T.getMonth(),T.getDate()+(type==='QT'?15:30))),items:[{name:'',qty:1,unit:'',price:0}],vat:true,wht:0,discount:0,status:type==='RE'?'paid':'pending',note:''};
+ const dkey='bs-draft-'+type+(id?'-'+id:from?'-from-'+from.id:'');
+ let d=id?JSON.parse(JSON.stringify(S.docs.find(x=>x.id===id))):from?{...JSON.parse(JSON.stringify(from)),id:null,type,no:nextNo(type),date:today,status:type==='RE'?'paid':'pending'}:{id:null,type,no:nextNo(type),contactId:S.contacts.find(c=>c.type==='customer')?.id,date:today,due:dstr(new Date(T.getFullYear(),T.getMonth(),T.getDate()+(type==='QT'?15:30))),items:[{name:'',qty:1,unit:'',price:0}],vat:true,wht:0,discount:0,status:type==='RE'?'paid':'pending',note:''};
+ let restored=false;if(!id){try{const dr=JSON.parse(lsGet(dkey));if(dr&&dr.items){d={...d,...dr,id:null};restored=true}}catch(e){}}
  const cs=S.contacts.filter(c=>c.type==='customer');
  open(`<h2>${id?'แก้ไข':'สร้าง'}${t.name}</h2><form id="ef">
  <div class="fg"><label class="f">ลูกค้า<select id="e-c">${cs.map(c=>`<option value="${c.id}" ${c.id===d.contactId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
@@ -307,22 +327,34 @@ function editor(type,id,from){
  <span class="g">จำนวนเงินรวมทั้งสิ้น</span><span class="g num" id="t-tot"></span>
  <label>หัก ณ ที่จ่าย<select id="e-wht">${[0,1,2,3,5].map(r=>`<option value="${r}" ${+d.wht===r?'selected':''}>${r?r+'%':'ไม่หัก'}</option>`).join('')}</select></label><span class="num" id="t-wht"></span>
  <span>ยอดชำระ</span><span class="num" id="t-net"></span><span id="t-bt" style="grid-column:1/-1;font-size:13px;color:var(--mute)"></span></div></div>
- <div class="row"><button type="button" class="btn" data-x>ยกเลิก</button><button class="btn p">บันทึก</button></div></form>`);
+ <div class="row"><span id="as" style="margin-right:auto;align-self:center;font-size:13px;color:var(--mute)">${id?'แก้ไขแล้วบันทึกอัตโนมัติ':restored?'กู้คืนฉบับร่างที่ยังไม่ได้บันทึก <button type="button" class="btn s" id="dropDraft">ทิ้งฉบับร่าง</button>':'ฉบับร่างจะถูกเก็บไว้อัตโนมัติ'}</span><button type="button" class="btn" data-x>${id?'ปิด':'ยกเลิก'}</button><button class="btn p">บันทึก</button></div></form>`);
  const read=()=>({...d,contactId:$('#e-c').value,no:$('#e-no').value.trim(),date:$('#e-d').value,due:$('#e-due')?.value||$('#e-d').value,note:$('#e-n').value,discount:+$('#e-disc').value||0,vat:$('#e-vat').checked,wht:+$('#e-wht').value,
   items:[...dlg.querySelectorAll('#li tr')].map(r=>({name:r.querySelector('.n').value,qty:+r.querySelector('.q').value||0,unit:r.dataset.u||'',price:+r.querySelector('.pr').value||0})).filter(i=>i.name||i.price)});
  const upd=()=>{const x=read();const c=calc(x);dlg.querySelectorAll('#li tr').forEach(r=>{r.querySelector('.lt').textContent=money((+r.querySelector('.q').value||0)*(+r.querySelector('.pr').value||0))});
-  $('#t-sub').textContent=money(c.sub);$('#t-vat').textContent=money(c.vat);$('#t-tot').textContent=money(c.total);$('#t-wht').textContent='-'+money(c.wht);$('#t-net').textContent=money(c.net);$('#t-bt').textContent='('+bahtText(c.total)+')'};
- dlg.oninput=e=>{if(e.target.classList.contains('n')){const p=S.products.find(p=>p.name===e.target.value);if(p){const r=e.target.closest('tr');r.querySelector('.pr').value=p.price;r.dataset.u=p.unit}}upd()};
- dlg.onchange=upd;
+  $('#t-sub').textContent=money(c.sub);$('#t-vat').textContent=money(c.vat);$('#t-tot').textContent=money(c.total);$('#t-wht').textContent=c.wht?'-'+money(c.wht):'0.00';$('#t-net').textContent=money(c.net);$('#t-bt').textContent='('+bahtText(c.total)+')'};
+ let at=0;
+ const doAuto=()=>{const as=$('#as');if(!as||!$('#ef'))return;const x=read();
+  if(id){const i=S.docs.findIndex(o=>o.id===id);if(i<0||!x.items.length||!x.no)return;if(JSON.stringify(S.docs[i])===JSON.stringify(x))return;S.docs[i]=x;save();render();as.textContent='บันทึกอัตโนมัติแล้ว '+hhmm()}
+  else{lsSet(dkey,JSON.stringify(x));as.textContent='เก็บฉบับร่างอัตโนมัติแล้ว '+hhmm()}};
+ let dirty=false;
+ const auto=()=>{dirty=true;clearTimeout(at);at=setTimeout(doAuto,1200)};
+ onClose=()=>{clearTimeout(at);if(dirty)doAuto()};
+ dlg.oninput=e=>{if(e.target.classList.contains('n')){const p=S.products.find(p=>p.name===e.target.value);if(p){const r=e.target.closest('tr');r.querySelector('.pr').value=p.price;r.dataset.u=p.unit}}upd();auto()};
+ dlg.onchange=()=>{upd();auto()};
  dlg.onclick=e=>{if(e.target.id==='addLi'){$('#li').insertAdjacentHTML('beforeend',itemRow({name:'',qty:1,price:0}));$('#li tr:last-child .n').focus()}
-  if(e.target.dataset.rm!==undefined){e.target.closest('tr').remove();upd()}if(e.target.dataset.x!==undefined)close()};
- $('#ef').onsubmit=e=>{e.preventDefault();const x=read();if(!x.items.length){toast('เพิ่มอย่างน้อยหนึ่งรายการ');return}
+  if(e.target.dataset.rm!==undefined){e.target.closest('tr').remove();upd();auto()}if(e.target.id==='dropDraft'){onClose=null;lsSet(dkey,'');close();editor(type,id,from)}
+  const mv=e.target.closest('[data-up],[data-down]');if(mv){const tr=mv.closest('tr');
+   if(mv.dataset.up!==undefined&&tr.previousElementSibling)tr.parentNode.insertBefore(tr,tr.previousElementSibling);
+   if(mv.dataset.down!==undefined&&tr.nextElementSibling)tr.parentNode.insertBefore(tr.nextElementSibling,tr);
+   mv.focus();upd();auto()}};
+ $('#ef').onsubmit=e=>{e.preventDefault();clearTimeout(at);const x=read();if(!x.items.length){toast('เพิ่มอย่างน้อยหนึ่งรายการ');return}
+  onClose=null;lsSet(dkey,'');
   if(x.id){S.docs[S.docs.findIndex(o=>o.id===x.id)]=x}else{x.id=uid();S.docs.push(x)}
   if(from&&type==='RE'){from.status='paid'}if(from&&type==='IV'&&from.type==='QT'){from.status='approved'}
   save();close();location.hash='#'+t.route;render();toast('บันทึก '+x.no+' แล้ว');view(x.id)};
  upd();
 }
-const itemRow=i=>`<tr data-u="${esc(i.unit||'')}"><td><input class="n" list="pl" value="${esc(i.name)}" placeholder="ชื่อสินค้าหรือบริการ" aria-label="รายการ"></td><td><input class="q" type="number" min="0" step="any" value="${i.qty}" aria-label="จำนวน"></td><td><input class="pr" type="number" min="0" step="0.01" value="${i.price}" aria-label="ราคา"></td><td class="num lt"></td><td><button type="button" class="btn s d" data-rm aria-label="ลบรายการ">×</button></td></tr>`;
+const itemRow=i=>`<tr data-u="${esc(i.unit||'')}"><td><input class="n" list="pl" value="${esc(i.name)}" placeholder="ชื่อสินค้าหรือบริการ" aria-label="รายการ"></td><td><input class="q" type="number" min="0" step="any" value="${i.qty}" aria-label="จำนวน"></td><td><input class="pr" type="number" min="0" step="0.01" value="${i.price}" aria-label="ราคา"></td><td class="num lt"></td><td class="mv"><button type="button" class="btn s" data-up aria-label="ย้ายขึ้น" title="ย้ายขึ้น">↑</button><button type="button" class="btn s" data-down aria-label="ย้ายลง" title="ย้ายลง">↓</button><button type="button" class="btn s d" data-rm aria-label="ลบรายการ" title="ลบรายการ">×</button></td></tr>`;
 
 function view(id){
  const d=S.docs.find(x=>x.id===id);if(!d)return;const c=contact(d.contactId),k=calc(d),co=S.company;
