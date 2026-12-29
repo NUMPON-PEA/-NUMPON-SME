@@ -64,6 +64,7 @@ create table if not exists public.docs (
   status      text not null default 'draft' check (status in ('draft','pending','approved','done','paid')),
   note        text,
   ref         text,                         -- เลขที่เอกสารต้นทาง
+  deposit     jsonb,                        -- มัดจำ {mode:'pct'|'amt', val, use:'info'|'paid'|'bill'}
   sub_total   numeric(14,2) not null default 0,
   vat_amount  numeric(14,2) not null default 0,
   grand_total numeric(14,2) not null default 0,
@@ -163,3 +164,6 @@ select owner_id, date_trunc('month', date)::date as month,
        sum(wht_amount) filter (where type = 'RE') as wht_credit,
        sum(net_total)  filter (where type = 'IV' and status = 'pending') as receivable
 from public.docs group by 1, 2;
+
+-- v1.7 มัดจำ (สำหรับฐานข้อมูลที่สร้างไว้ก่อนแล้ว)
+alter table public.docs add column if not exists deposit jsonb;

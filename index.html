@@ -291,6 +291,7 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* ---------- เวอร์ชันเว็บ: เพิ่มรายการบนสุดทุกครั้งที่ออกเวอร์ชันใหม่ ---------- */
 const VERSIONS=[
+  {v:'1.7',d:'2026-12-29',n:['ใบแจ้งหนี้ดึงข้อมูลจากใบเสนอราคาที่อนุมัติแล้วได้ (ลูกค้า ชื่องาน รายการ เงื่อนไข มัดจำ) และปิดใบเสนอราคาเป็น ออกใบแจ้งหนี้แล้ว ให้อัตโนมัติ','ข้อมูลมัดจำ (% หรือจำนวนเงิน) ในใบเสนอราคา/ใบแจ้งหนี้/ใบเสร็จ: แสดงยอดมัดจำ หักมัดจำที่รับแล้ว หรือเรียกเก็บเฉพาะมัดจำ แสดงในเอกสาร PDF และสลิป','ยอดค้างรับ รายได้ และรายงานภาษีคิดตามยอดที่เรียกเก็บจริงหลังหักมัดจำ · ใบเสร็จรับเฉพาะมัดจำไม่ตัดสต็อก']},
   {v:'1.6',d:'2026-12-29',n:['แสดงสต็อกตอนเลือกสินค้าในใบเสนอราคา/ใบแจ้งหนี้: มีของ = สีเขียว พร้อมจำนวน, หมดหรือไม่พอ = สีแดง','ช่องค้นหาสินค้าบอกจำนวนคงเหลือด้วย','ตัดสต็อกเฉพาะเมื่อลูกค้าชำระเงินแล้ว (ออกใบเสร็จรับเงิน) ใบเสนอราคาและใบแจ้งหนี้ไม่ตัด']},
   {v:'1.5',d:'2026-12-29',n:['ติดตั้งเป็นแอปได้ (Android, iPhone, คอมพิวเตอร์) ปุ่ม ติดตั้งแอป ที่มุมล่างของเมนู','ไอคอนแอปใหม่ เปิดเต็มจอแบบแอป และกดค้างที่ไอคอนเพื่อไปที่ใบเสนอราคา ใบแจ้งหนี้ หรือค่าใช้จ่ายได้ทันที','เปิดแอปเร็วขึ้น (เก็บไฟล์ไว้ในเครื่อง) และอัปเดตเป็นเวอร์ชันล่าสุดเองเมื่อมีเน็ต']},
   {v:'1.4.1',d:'2026-12-29',n:['แตะพื้นที่ว่างนอกกล่อง (สีน้ำเงิน) ไม่ปิดหน้าดูเอกสารอีกต่อไป หน้าไม่หาย ปิดด้วยปุ่ม × เท่านั้น']},
@@ -389,7 +390,17 @@ const QT_TERMS='เงื่อนไข: ชำระมัดจำ 50% เม
 function mk(type,date,contactId,items,wht){const d={id:uid(),type,no:nextNo(type,date),date,due:'',contactId,items:items.map(x=>({...x})),vat:true,wht:wht||0,status:'draft',note:'',ref:''};S.docs.push(d);return d}
 const PFX={QT:'QT',IV:'IV',RE:'RE'};
 function nextNo(type,date){const p=PFX[type]+date.slice(0,7).replace('-','');const n=S.docs.filter(d=>d.no.startsWith(p)).reduce((m,d)=>Math.max(m,parseInt(d.no.slice(p.length))||0),0)+1;return p+String(n).padStart(4,'0')}
-function calc(d){const sub=r2((d.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.price||0)-(+i.disc||0),0));const vat=d.vat?r2(sub*.07):0;const total=r2(sub+vat);const wht=r2(sub*(+d.wht||0)/100);return{sub,vat,total,wht,net:r2(total-wht)}}
+/* มัดจำ: deposit={mode:'pct'|'amt',val,use:'info'|'paid'|'bill'}
+   info = แสดงยอดมัดจำ (ยังไม่หัก) · paid = หักมัดจำที่รับแล้ว · bill = เรียกเก็บเฉพาะเงินมัดจำ */
+const depOf=d=>{const p=d&&d.deposit;return p&&typeof p==='object'&&(p.mode==='pct'||p.mode==='amt')&&+p.val>0?{mode:p.mode,val:+p.val,use:d.type!=='QT'&&(p.use==='paid'||p.use==='bill')?p.use:'info'}:null};
+function calc(d){const sub=r2((d.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.price||0)-(+i.disc||0),0));const vat=d.vat?r2(sub*.07):0;const total=r2(sub+vat);const wht=r2(sub*(+d.wht||0)/100);const net=r2(total-wht);
+  const dp=depOf(d);let dep=0,due=net;if(dp){dep=dp.mode==='pct'?r2(net*dp.val/100):Math.min(r2(dp.val),net);if(dp.use==='paid')due=r2(net-dep);else if(dp.use==='bill')due=dep}
+  const f=net?due/net:1;return{sub,vat,total,wht,net,dp,dep,due,psub:r2(sub*f),pvat:r2(vat*f),pwht:r2(wht*f)}}
+function depRows(k,d){const p=k.dp;if(!p)return[];const lab=p.mode==='pct'?p.val+'%':'',rest=r2(k.net-k.dep),re=d.type==='RE';
+  if(p.use==='paid')return[['หัก เงินมัดจำที่รับแล้ว '+lab,'-'+money(k.dep),''],[re?'ยอดรับชำระครั้งนี้':'ยอดที่ต้องชำระ',money(k.due),'big']];
+  if(p.use==='bill')return[[(re?'รับเงินมัดจำ ':'เรียกเก็บเงินมัดจำ ')+lab,money(k.due),'big'],['ส่วนที่เหลือ (เรียกเก็บภายหลัง)',money(rest),'muted']];
+  return[['เงินมัดจำ '+lab+(d.type==='QT'?' (ชำระเมื่อยืนยันสั่งงาน)':''),money(k.dep),''],['ส่วนที่เหลือ',money(rest),'muted']]}
+const payWords=k=>k.dp&&k.dp.use!=='info'?k.due:k.total;
 function ecalc(e){const sub=+e.amount||0,vat=e.vat?r2(sub*.07):0,wht=r2(sub*(+e.wht||0)/100);return{sub,vat,total:r2(sub+vat),wht,net:r2(sub+vat-wht)}}
 const cName=id=>S.contacts.find(c=>c.id===id)?.name||'-';
 
@@ -437,11 +448,11 @@ const KI={
 function dashboard(){
   const t=today(),[ty,tm]=t.split('-').map(Number);
   const months=[];for(let i=5;i>=0;i--){const d=new Date(ty,tm-1-i,1);months.push(d.getFullYear()+'-'+pad(d.getMonth()+1))}
-  const inc=k=>S.docs.filter(d=>d.type==='RE'&&monthKey(d.date)===k).reduce((a,d)=>a+calc(d).sub,0);
+  const inc=k=>S.docs.filter(d=>d.type==='RE'&&monthKey(d.date)===k).reduce((a,d)=>a+calc(d).psub,0);
   const exp=k=>S.expenses.filter(e=>monthKey(e.date)===k).reduce((a,e)=>a+ecalc(e).sub,0);
   const cur=months[5],I=inc(cur),E=exp(cur);
   const ar=S.docs.filter(d=>d.type==='IV'&&d.status==='pending');
-  const arSum=ar.reduce((a,d)=>a+calc(d).net,0),over=ar.filter(d=>d.due<t);
+  const arSum=ar.reduce((a,d)=>a+calc(d).due,0),over=ar.filter(d=>d.due<t);
   const ap=S.expenses.filter(e=>e.status==='unpaid').reduce((a,e)=>a+ecalc(e).net,0);
   const max=Math.max(1,...months.map(k=>Math.max(inc(k),exp(k))));
   const recent=[...S.docs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
@@ -480,19 +491,22 @@ function docRows(){
   if(q){const s=q.toLowerCase();L=L.filter(d=>d.no.toLowerCase().includes(s)||cName(d.contactId).toLowerCase().includes(s))}
   L.sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
   if(!L.length)return`<tr><td colspan="6" class="empty">ไม่มีเอกสาร</td></tr>`;
-  return L.map(d=>`<tr class="click" data-view="${d.id}"><td><b>${esc(d.no)}</b></td><td>${thd(d.date)}</td><td>${esc(cName(d.contactId))}</td>${curType==='IV'?`<td>${thd(d.due)}</td>`:''}<td class="n">฿${money(calc(d).net)}</td><td>${chip(d)}</td></tr>`).join('');
+  return L.map(d=>`<tr class="click" data-view="${d.id}"><td><b>${esc(d.no)}</b></td><td>${thd(d.date)}</td><td>${esc(cName(d.contactId))}</td>${curType==='IV'?`<td>${thd(d.due)}</td>`:''}<td class="n">฿${money(calc(d).due)}${depOf(d)&&depOf(d).use!=='info'?`<br><span class="muted" style="font-size:12px">${depOf(d).use==='paid'?'หักมัดจำแล้ว':'มัดจำ'}</span>`:''}</td><td>${chip(d)}</td></tr>`).join('');
 }
 
 /* ---------- ตัวแก้ไขเอกสาร ---------- */
 const dlg=$('#dlg');let E=null;
-function openEditor(type,id){
+function openEditor(type,id,pre){
   const src=id&&S.docs.find(d=>d.id===id);
   E=src?JSON.parse(JSON.stringify(src)):{id:null,type,no:'',date:today(),due:type==='IV'?addDays(today(),30):'',contactId:S.contacts.find(c=>c.type==='customer')?.id||'',items:[{name:'',unit:'',qty:1,price:0,disc:0}],vat:true,wht:0,status:type==='RE'?'paid':'draft',note:type==='QT'?QT_TERMS:'',ref:'',project:''};
+  if(!src&&!pre&&E.deposit===undefined)E.deposit=type==='QT'?{mode:'pct',val:50,use:'info'}:null;
+  if(pre)E=pre;
   let restored=false;clearTimeout(AST);ASD=false;
-  if(!src){try{const dr=JSON.parse(localStorage.getItem(DK(type))||'null');if(dr&&dr.items){E={...E,...dr,id:null,no:''};restored=true}}catch(e){}}
+  if(!src&&!pre){try{const dr=JSON.parse(localStorage.getItem(DK(type))||'null');if(dr&&dr.items){E={...E,...dr,id:null,no:''};restored=true}}catch(e){}}
   const T=TYPE[E.type];
   dlg.innerHTML=`<form id="ef"><div class="dh"><h2>${src?'แก้ไข':'สร้าง'}${T.t} ${src?esc(E.no):''}</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
    <div class="fg">
+    ${!src&&E.type==='IV'?qtPullHtml():''}
     <label class="f" style="grid-column:1/-1">ชื่องาน / สถานที่ติดตั้ง<input id="e-p" value="${esc(E.project||'')}" placeholder="เช่น ติดตั้งโซลาร์รูฟท็อป 5kW บ้านคุณสมชาย นนทบุรี"></label>
     <div class="f cpick"><label for="e-c">ลูกค้า</label><div class="row" style="flex-wrap:nowrap"><select id="e-c" style="flex:1">${custOpts(E.contactId)}</select><button type="button" class="btn sm" data-nc style="min-height:44px">+ ลูกค้าใหม่</button></div></div>
     <div class="nc" id="nc" hidden style="grid-column:1/-1">
@@ -529,11 +543,30 @@ function openEditor(type,id){
    <div class="fg" style="margin-top:18px">
     <label class="chk"><input type="checkbox" id="e-vat" ${E.vat?'checked':''}>คิดภาษีมูลค่าเพิ่ม 7% (ราคาไม่รวม VAT)</label>
     <label class="f">หัก ณ ที่จ่าย<select id="e-wht">${[[0,'ไม่หัก'],[1,'1% ค่าขนส่ง'],[2,'2% ค่าโฆษณา'],[3,'3% ค่าบริการ'],[5,'5% ค่าเช่า']].map(([v,t])=>`<option value="${v}" ${+E.wht===v?'selected':''}>${t}</option>`).join('')}</select></label>
+    ${depHtml()}
    </div>
    <label class="f">หมายเหตุ / เงื่อนไขการชำระเงินและการรับประกัน<textarea id="e-note">${esc(E.note)}</textarea></label>
    <div class="tot" id="tot"></div>
   </div><div class="df"><span id="as" class="muted" style="margin-right:auto;align-self:center;font-size:13px">${src?'แก้ไขแล้วบันทึกอัตโนมัติ':restored?'กู้คืนฉบับร่างที่ยังไม่ได้บันทึก <button type="button" class="btn sm" data-dropdraft>ทิ้งฉบับร่าง</button>':'ฉบับร่างถูกเก็บอัตโนมัติ'}</span><button type="button" class="btn" data-close>${src?'ปิด':'ยกเลิก'}</button>${E.type!=='RE'?'<button type="submit" class="btn" value="draft">บันทึกร่าง</button>':''}<button type="submit" class="btn pri" value="final">${E.type==='RE'?'บันทึก':'บันทึกและอนุมัติ'}</button></div></form>`;
   drawItems();if(!dlg.open)dlg.showModal();
+}
+function depHtml(){
+  const p=E.deposit&&typeof E.deposit==='object'?E.deposit:{},m=p.mode||'';
+  return`<label class="f">มัดจำ<span class="row" style="flex-wrap:nowrap;gap:6px"><select id="e-dm" style="flex:1;min-width:0"><option value="" ${m?'':'selected'}>ไม่มี</option><option value="pct" ${m==='pct'?'selected':''}>%</option><option value="amt" ${m==='amt'?'selected':''}>บาท</option></select><input id="e-dv" type="number" min="0" step="any" inputmode="decimal" style="width:96px" value="${m?esc(p.val):''}" ${m?'':'disabled'} aria-label="จำนวนมัดจำ"></span></label>
+   ${E.type!=='QT'?`<label class="f">มัดจำในเอกสารนี้<select id="e-du" ${m?'':'disabled'}><option value="info" ${!p.use||p.use==='info'?'selected':''}>แสดงยอดมัดจำ (ยังไม่หัก)</option><option value="paid" ${p.use==='paid'?'selected':''}>หักมัดจำที่รับแล้ว</option><option value="bill" ${p.use==='bill'?'selected':''}>${E.type==='RE'?'รับเฉพาะเงินมัดจำ':'เรียกเก็บเฉพาะเงินมัดจำ'}</option></select></label>`:''}`;
+}
+function readDep(){const m=$('#e-dm').value,dv=$('#e-dv'),du=$('#e-du');dv.disabled=!m;if(du)du.disabled=!m;if(m==='pct'&&!+dv.value)dv.value=50;const v=+dv.value||0;E.deposit=m&&v>0?{mode:m,val:v,use:du?du.value:'info'}:null}
+function qtPullHtml(){
+  const L=S.docs.filter(d=>d.type==='QT'&&d.status==='approved').sort((a,b)=>b.date.localeCompare(a.date));
+  if(!L.length)return`<p class="muted" style="grid-column:1/-1;margin:0;font-size:13px">ยังไม่มีใบเสนอราคาที่อนุมัติแล้ว ให้ดึงข้อมูล</p>`;
+  return`<label class="f" style="grid-column:1/-1">ดึงข้อมูลจากใบเสนอราคาที่อนุมัติแล้ว<select id="e-qt"><option value="">— ไม่ดึง กรอกเอง —</option>${L.map(q=>`<option value="${q.id}" ${E._qt===q.id?'selected':''}>${esc(q.no)} · ${esc(cName(q.contactId))}${q.project?' · '+esc(q.project):''} · ฿${money(calc(q).net)}</option>`).join('')}</select></label>`;
+}
+function pullQT(qid){
+  const q=S.docs.find(d=>d.id===qid),base={...E,id:null,no:''};
+  if(!q){openEditor('IV',null,{...base,_qt:undefined,ref:''});return}
+  const c=JSON.parse(JSON.stringify(q));
+  openEditor('IV',null,{...base,contactId:c.contactId,project:c.project||'',items:c.items,vat:c.vat,wht:c.wht,note:c.note||'',deposit:c.deposit?{...c.deposit,use:'info'}:null,ref:c.no,_qt:q.id});
+  asSoon();toast('ดึงข้อมูลจาก '+q.no+' แล้ว');
 }
 function custOpts(sel){const L=S.contacts.filter(c=>c.type==='customer');return(L.length?'':'<option value="">ยังไม่มีลูกค้า กด + ลูกค้าใหม่</option>')+L.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('')}
 function saveNewCust(){
@@ -563,13 +596,14 @@ function drawItems(){
 }
 function drawTot(){
   const c=calc(E);
-  $('#tot').innerHTML=`<div><span>รวมเป็นเงิน</span><span>${money(c.sub)}</span></div>${E.vat?`<div><span>ภาษีมูลค่าเพิ่ม 7%</span><span>${money(c.vat)}</span></div>`:''}<div class="big"><span>จำนวนเงินรวมทั้งสิ้น</span><span>฿${money(c.total)}</span></div>${+E.wht?`<div class="muted"><span>หัก ณ ที่จ่าย ${E.wht}%</span><span>-${money(c.wht)}</span></div><div><b>ยอดชำระสุทธิ</b><b>฿${money(c.net)}</b></div>`:''}<div class="muted" style="font-size:13px">(${bahtText(c.total)})</div>`;
+  $('#tot').innerHTML=`<div><span>รวมเป็นเงิน</span><span>${money(c.sub)}</span></div>${E.vat?`<div><span>ภาษีมูลค่าเพิ่ม 7%</span><span>${money(c.vat)}</span></div>`:''}<div class="big"><span>จำนวนเงินรวมทั้งสิ้น</span><span>฿${money(c.total)}</span></div>${+E.wht?`<div class="muted"><span>หัก ณ ที่จ่าย ${E.wht}%</span><span>-${money(c.wht)}</span></div><div><b>ยอดชำระสุทธิ</b><b>฿${money(c.net)}</b></div>`:''}${depRows(c,E).map(([a,b,cl])=>`<div class="${cl}"><span>${cl==='big'?'<b>'+a+'</b>':a}</span><span>${cl==='big'?'<b>฿'+b+'</b>':b}</span></div>`).join('')}<div class="muted" style="font-size:13px">(${bahtText(payWords(c))})</div>`;
 }
 function saveDoc(mode){
   E.contactId=$('#e-c').value;E.date=$('#e-d').value||today();E.due=$('#e-due')?.value||'';E.note=$('#e-note').value;E.project=$('#e-p').value;
   if(!E.contactId){toast('กรุณาเพิ่มลูกค้าก่อน');return}
   if(mode==='final'&&E.status==='draft')E.status=E.type==='QT'?'pending':E.type==='IV'?'pending':'paid';
   clearTimeout(AST);ASD=false;try{localStorage.removeItem(DK(E.type))}catch(e){}
+  if(!E.id&&E._qt){const q=S.docs.find(d=>d.id===E._qt);if(q&&q.status==='approved')q.status='done'}delete E._qt;
   if(E.id){const i=S.docs.findIndex(d=>d.id===E.id);S.docs[i]=E}else{E.id=uid();E.no=nextNo(E.type,E.date);S.docs.push(E)}
   save();dlg.close();const id=E.id;render();preview(id);toast('บันทึกแล้ว '+E.no+(E.type==='RE'?stockNote(E):''));
 }
@@ -650,8 +684,8 @@ function paperHTML(d){
    <div><h3>${T.t}<br><small style="font-size:14px;color:#5d6072;font-weight:500">${T.en}</small></h3><div class="meta"><span>เลขที่</span><b>${esc(d.no)}</b><span>วันที่</span><span>${thd(d.date)}</span>${d.due?`<span>${d.type==='QT'?'ยืนราคาถึง':'ครบกำหนด'}</span><span>${thd(d.due)}</span>`:''}${d.ref?`<span>อ้างอิง</span><span>${esc(d.ref)}</span>`:''}</div></div></div>
    ${d.project?`<div class="proj"><small>ชื่องาน / สถานที่ติดตั้ง</small><b>${esc(d.project)}</b></div>`:''}<div class="cust"><small style="color:#5d6072">ลูกค้า</small><br><b>${esc(c.name)}</b><br>${esc(c.addr)}<br>${c.taxId?`เลขประจำตัวผู้เสียภาษี ${esc(c.taxId)} ${esc(c.branch)}`:''}</div>
    <div class="scroll"><table style="min-width:480px"><thead><tr><th>#</th><th>รายการ</th><th class="n">จำนวน</th><th class="n">ราคา/หน่วย</th><th class="n">ส่วนลด</th><th class="n">จำนวนเงิน</th></tr></thead><tbody>${d.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td class="n">${it.qty} ${esc(it.unit)}</td><td class="n">${money(it.price)}</td><td class="n">${+it.disc?money(it.disc):'-'}</td><td class="n">${money(it.qty*it.price-it.disc)}</td></tr>`).join('')}</tbody></table></div>
-   <div class="tot"><div><span>รวมเป็นเงิน</span><span>${money(k.sub)}</span></div>${d.vat?`<div><span>ภาษีมูลค่าเพิ่ม 7%</span><span>${money(k.vat)}</span></div>`:''}<div class="big" style="border-color:#14110f"><span>จำนวนเงินรวมทั้งสิ้น</span><span>${money(k.total)}</span></div>${+d.wht?`<div><span>หัก ณ ที่จ่าย ${d.wht}%</span><span>${money(k.wht)}</span></div><div><b>ยอดชำระสุทธิ</b><b>${money(k.net)}</b></div>`:''}</div>
-   <div class="words">${bahtText(k.total)}</div>
+   <div class="tot"><div><span>รวมเป็นเงิน</span><span>${money(k.sub)}</span></div>${d.vat?`<div><span>ภาษีมูลค่าเพิ่ม 7%</span><span>${money(k.vat)}</span></div>`:''}<div class="big" style="border-color:#14110f"><span>จำนวนเงินรวมทั้งสิ้น</span><span>${money(k.total)}</span></div>${+d.wht?`<div><span>หัก ณ ที่จ่าย ${d.wht}%</span><span>${money(k.wht)}</span></div><div><b>ยอดชำระสุทธิ</b><b>${money(k.net)}</b></div>`:''}${depRows(k,d).map(([a,b,cl])=>cl==='big'?`<div class="big" style="border-color:#14110f"><span>${a}</span><span>${b}</span></div>`:`<div${cl==='muted'?' style="color:#5d6072"':''}><span>${a}</span><span>${b}</span></div>`).join('')}</div>
+   <div class="words">${bahtText(payWords(k))}</div>
    ${d.note?`<p><b>หมายเหตุ</b> ${esc(d.note)}</p>`:''}
    <div class="sign"><div>ผู้${d.type==='RE'?'รับเงิน':'อนุมัติ'}<br>${esc(co.name)}</div><div>${d.type==='QT'?'ผู้สั่งซื้อ':'ผู้รับ'}<br>วันที่ ........................</div></div>
   </div>`;
@@ -666,8 +700,8 @@ function slipHTML(d){
    <div class="dash"></div>
    ${d.items.map(it=>`<div class="si">${esc(it.name)}</div>${ln(`&nbsp;&nbsp;${it.qty} x ${money(it.price)}${+it.disc?` ลด ${money(it.disc)}`:''}`,money(it.qty*it.price-it.disc))}`).join('')}
    <div class="dash"></div>
-   ${ln('รวมเป็นเงิน',money(k.sub))}${d.vat?ln('VAT 7%',money(k.vat)):''}${ln('รวมทั้งสิ้น',money(k.total),'sb')}${+d.wht?ln(`หัก ณ ที่จ่าย ${d.wht}%`,'-'+money(k.wht))+ln('ชำระสุทธิ',money(k.net),'sb'):''}
-   <div class="sc" style="font-size:11px;margin-top:4px">(${bahtText(k.total)})</div>
+   ${ln('รวมเป็นเงิน',money(k.sub))}${d.vat?ln('VAT 7%',money(k.vat)):''}${ln('รวมทั้งสิ้น',money(k.total),'sb')}${+d.wht?ln(`หัก ณ ที่จ่าย ${d.wht}%`,'-'+money(k.wht))+ln('ชำระสุทธิ',money(k.net),'sb'):''}${depRows(k,d).map(([a,b,cl])=>ln(a,b,cl==='big'?'sb':'')).join('')}
+   <div class="sc" style="font-size:11px;margin-top:4px">(${bahtText(payWords(k))})</div>
    <div class="dash"></div>
    <div class="sc">${d.type==='RE'?'ขอบคุณที่ใช้บริการ':d.type==='IV'&&d.due?'กรุณาชำระภายใน '+thd(d.due):'ยืนราคาถึง '+thd(d.due)}</div>
   </div>`;
@@ -717,8 +751,8 @@ async function makePdf(kind,id){
 }
 function convert(id){
   const d=S.docs.find(x=>x.id===id);
-  if(d.type==='QT'){d.status='done';const n=mk('IV',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.due=addDays(today(),30);n.ref=d.no;n.status='pending';save();render();preview(n.id);toast('สร้างใบแจ้งหนี้ '+n.no)}
-  else if(d.type==='IV'){d.status='paid';const n=mk('RE',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.ref=d.no;n.status='paid';save();render();preview(n.id);toast('รับชำระแล้ว ออกใบเสร็จ '+n.no+stockNote(n))}
+  if(d.type==='QT'){d.status='done';const n=mk('IV',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.due=addDays(today(),30);n.ref=d.no;n.status='pending';n.project=d.project||'';n.note=d.note||'';n.deposit=d.deposit?{...d.deposit,use:'info'}:null;save();render();preview(n.id);toast('สร้างใบแจ้งหนี้ '+n.no)}
+  else if(d.type==='IV'){d.status='paid';const n=mk('RE',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.ref=d.no;n.status='paid';n.project=d.project||'';n.deposit=d.deposit?{...d.deposit}:null;save();render();preview(n.id);toast('รับชำระแล้ว ออกใบเสร็จ '+n.no+stockNote(n))}
 }
 
 /* ---------- ค่าใช้จ่าย ---------- */
@@ -758,7 +792,7 @@ function exForm(id){
 /* ---------- ผู้ติดต่อ / สินค้า ---------- */
 function contacts(){
   return`<div class="top"><div><h1>ผู้ติดต่อ</h1><p>ลูกค้าและผู้จำหน่าย</p></div><button class="btn pri" data-ct="">+ เพิ่มผู้ติดต่อ</button></div>
-  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>ชื่อ</th><th>ประเภท</th><th>เลขผู้เสียภาษี</th><th>โทร</th><th class="n">ยอดค้าง</th></tr></thead><tbody>${S.contacts.map(c=>{const owe=S.docs.filter(d=>d.contactId===c.id&&d.type==='IV'&&d.status==='pending').reduce((a,d)=>a+calc(d).net,0);return`<tr class="click" data-ct="${c.id}"><td><b>${esc(c.name)}</b><br><span class="muted" style="font-size:13px">${esc(c.addr)}</span></td><td><span class="chip ${c.type==='customer'?'c-ok':'c-draft'}">${c.type==='customer'?'ลูกค้า':'ผู้จำหน่าย'}</span></td><td>${esc(c.taxId)}</td><td>${esc(c.phone)}</td><td class="n">${owe?'฿'+money(owe):'-'}</td></tr>`}).join('')}</tbody></table></div>`;
+  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>ชื่อ</th><th>ประเภท</th><th>เลขผู้เสียภาษี</th><th>โทร</th><th class="n">ยอดค้าง</th></tr></thead><tbody>${S.contacts.map(c=>{const owe=S.docs.filter(d=>d.contactId===c.id&&d.type==='IV'&&d.status==='pending').reduce((a,d)=>a+calc(d).due,0);return`<tr class="click" data-ct="${c.id}"><td><b>${esc(c.name)}</b><br><span class="muted" style="font-size:13px">${esc(c.addr)}</span></td><td><span class="chip ${c.type==='customer'?'c-ok':'c-draft'}">${c.type==='customer'?'ลูกค้า':'ผู้จำหน่าย'}</span></td><td>${esc(c.taxId)}</td><td>${esc(c.phone)}</td><td class="n">${owe?'฿'+money(owe):'-'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function ctForm(id){
   const c=S.contacts.find(x=>x.id===id)||{type:'customer',name:'',taxId:'',branch:'สำนักงานใหญ่',addr:'',phone:'',email:''};
@@ -827,7 +861,7 @@ function stockCalc(){
   for(const m of S.stock)if(PM.has(m.productId))L.push({k:m.type,date:m.date,pid:m.productId,qty:+m.qty||0,ref:m.ref||'',note:m.note||''});
   for(const e of S.expenses)for(const it of e.items||[])if(PM.has(it.pid)&&+it.qty)L.push({k:'buy',date:e.date,pid:it.pid,qty:+it.qty,ref:e.no||'',note:cName(e.vendorId)});
   /* ตัดสต็อกเฉพาะเมื่อลูกค้าชำระเงินแล้ว = ใบเสร็จรับเงินสถานะชำระแล้ว (ใบเสนอราคา/ใบแจ้งหนี้ไม่ตัด) */
-  for(const d of S.docs)if(d.type==='RE'&&d.status==='paid')for(const it of d.items||[]){const p=(it.pid&&PM.get(it.pid))||nm.get(it.name);if(p&&p.track&&+it.qty)L.push({k:'sale',date:d.date,pid:p.id,qty:-it.qty,ref:d.no,note:cName(d.contactId)})}
+  for(const d of S.docs)if(d.type==='RE'&&d.status==='paid'&&!(depOf(d)&&depOf(d).use==='bill'))for(const it of d.items||[]){const p=(it.pid&&PM.get(it.pid))||nm.get(it.name);if(p&&p.track&&+it.qty)L.push({k:'sale',date:d.date,pid:p.id,qty:-it.qty,ref:d.no,note:cName(d.contactId)})}
   L.sort((a,b)=>b.date.localeCompare(a.date));
   const on=new Map();for(const m of L)on.set(m.pid,r3((on.get(m.pid)||0)+m.qty));
   return{L,on,PM};
@@ -1168,11 +1202,11 @@ function tax(){
 }
 function drawTax(){
   const sales=S.docs.filter(d=>d.type==='RE'&&d.date.startsWith(taxM)&&d.vat),buys=S.expenses.filter(e=>e.date.startsWith(taxM)&&e.vat);
-  const ov=sales.reduce((a,d)=>a+calc(d).vat,0),iv=buys.reduce((a,e)=>a+ecalc(e).vat,0),net=ov-iv;
-  const whtIn=S.docs.filter(d=>d.type==='RE'&&d.date.startsWith(taxM)).reduce((a,d)=>a+calc(d).wht,0);
+  const ov=sales.reduce((a,d)=>a+calc(d).pvat,0),iv=buys.reduce((a,e)=>a+ecalc(e).vat,0),net=ov-iv;
+  const whtIn=S.docs.filter(d=>d.type==='RE'&&d.date.startsWith(taxM)).reduce((a,d)=>a+calc(d).pwht,0);
   const whtOutL=S.expenses.filter(e=>e.date.startsWith(taxM)&&+e.wht);const whtOut=whtOutL.reduce((a,e)=>a+ecalc(e).wht,0);
   $('#taxOut').innerHTML=`<div class="kpis"><div class="kpi"><span>ภาษีขาย</span><b>฿${money(ov)}</b><span>${sales.length} ใบกำกับ</span></div><div class="kpi"><span>ภาษีซื้อ</span><b>฿${money(iv)}</b><span>${buys.length} รายการ</span></div><div class="kpi hero"><span>${net>=0?'VAT ต้องชำระ':'VAT ชำระเกิน (ขอคืน/ยกไป)'}</span><b>฿${money(Math.abs(net))}</b><span>ยื่น ภ.พ.30 ภายในวันที่ 15 เดือนถัดไป</span></div><div class="kpi"><span>ถูกหัก ณ ที่จ่าย (เครดิตภาษี)</span><b>฿${money(whtIn)}</b><span>หักไว้นำส่ง ภ.ง.ด.53 ฿${money(whtOut)}</span></div></div>
-  <div class="grid2"><div class="card"><h2>รายงานภาษีขาย</h2><table class="stack"><thead><tr><th>วันที่</th><th>เลขที่</th><th>ลูกค้า</th><th class="n">มูลค่า</th><th class="n">VAT</th></tr></thead><tbody>${sales.map(d=>{const k=calc(d);return`<tr><td>${thd(d.date)}</td><td>${esc(d.no)}</td><td>${esc(cName(d.contactId))}</td><td class="n">${money(k.sub)}</td><td class="n">${money(k.vat)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div>
+  <div class="grid2"><div class="card"><h2>รายงานภาษีขาย</h2><table class="stack"><thead><tr><th>วันที่</th><th>เลขที่</th><th>ลูกค้า</th><th class="n">มูลค่า</th><th class="n">VAT</th></tr></thead><tbody>${sales.map(d=>{const k=calc(d);return`<tr><td>${thd(d.date)}</td><td>${esc(d.no)}</td><td>${esc(cName(d.contactId))}</td><td class="n">${money(k.psub)}</td><td class="n">${money(k.pvat)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div>
   <div class="card"><h2>รายงานภาษีซื้อ</h2><table class="stack"><thead><tr><th>วันที่</th><th>ผู้จำหน่าย</th><th class="n">มูลค่า</th><th class="n">VAT</th></tr></thead><tbody>${buys.map(e=>{const k=ecalc(e);return`<tr><td>${thd(e.date)}</td><td>${esc(cName(e.vendorId))}</td><td class="n">${money(k.sub)}</td><td class="n">${money(k.vat)}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div></div>`;
 }
 
@@ -1286,6 +1320,8 @@ document.addEventListener('submit',e=>{
 dlg.addEventListener('cancel',e=>{if(dlg.querySelector('form'))e.preventDefault()});
 dlg.addEventListener('close',()=>{if(ASD)autoSave()});
 const inPanel=t=>t.closest('#nc')||t.closest('#np')||t.closest('#up');
+document.addEventListener('change',e=>{if(e.target.id==='e-qt'&&E)pullQT(e.target.value)});
+document.addEventListener('input',e=>{const id=e.target.id;if(E&&(id==='e-dm'||id==='e-dv'||id==='e-du')){readDep();drawTot()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='np-price')t.dataset.man='1';if(t.id==='np-cost'&&$('#np-price').dataset.man!=='1')$('#np-price').value=+t.value?sellFrom(t.value,mkUp()):'';if(t.closest&&t.closest('#ef')&&!inPanel(t))asSoon()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest&&t.closest('#ef')&&!inPanel(t))asSoon()});
 window.addEventListener('hashchange',go);
@@ -1302,7 +1338,7 @@ const MAP={
   contacts:{id:'id',type:'type',name:'name',taxId:'tax_id',branch:'branch',addr:'addr',phone:'phone',email:'email'},
   products:{id:'id',code:'code',name:'name',unit:'unit',price:'price',buyPrice:'buy_price',cat:'category',desc:'description',barcode:'barcode',track:'track',minStock:'min_stock',aliases:'aliases'},
   stock:{id:'id',productId:'product_id',date:'date',qty:'qty',type:'type',ref:'ref',note:'note'},
-  docs:{id:'id',type:'type',no:'no',date:'date',due:'due',contactId:'contact_id',project:'project',items:'items',vat:'vat',wht:'wht',status:'status',note:'note',ref:'ref'},
+  docs:{id:'id',type:'type',no:'no',date:'date',due:'due',contactId:'contact_id',project:'project',items:'items',vat:'vat',wht:'wht',status:'status',note:'note',ref:'ref',deposit:'deposit'},
   expenses:{id:'id',no:'no',date:'date',vendorId:'vendor_id',cat:'cat',desc:'description',amount:'amount',vat:'vat',wht:'wht',status:'status',items:'items'}};
 const COMAP={name:'name',taxId:'tax_id',branch:'branch',addr:'addr',phone:'phone',email:'email'};
 const FKS=new Set(['vendorId','contactId','productId']);
@@ -1317,7 +1353,7 @@ function toRow(coll,o){
 }
 function fromRow(coll,r){
   const m=MAP[coll],o={};
-  for(const k in m){let v=r[m[k]];if(NUM.has(k))v=+v||0;else if(k==='items'||k==='aliases')v=Array.isArray(v)?v:[];else if(k==='vat'||k==='track')v=!!v;else if(v==null)v='';o[k]=v}
+  for(const k in m){let v=r[m[k]];if(k==='deposit'){o[k]=v&&typeof v==='object'?v:null;continue}if(NUM.has(k))v=+v||0;else if(k==='items'||k==='aliases')v=Array.isArray(v)?v:[];else if(k==='vat'||k==='track')v=!!v;else if(v==null)v='';o[k]=v}
   return o;
 }
 function snapshot(){const z={company:JSON.stringify(S.company)};for(const c in MAP)z[c]=new Map(S[c].map(o=>[o.id,JSON.stringify(o)]));return z}
