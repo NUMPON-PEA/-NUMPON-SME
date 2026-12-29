@@ -149,6 +149,10 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 .it td{padding:6px 4px;border:0}
 .it th{padding:6px 4px}
 .it .del{border:0;background:none;color:var(--bad);width:40px;height:44px;font-size:20px;border-radius:8px}
+.it td.mvc{white-space:nowrap;text-align:right}
+.it .mv{border:1px solid var(--line);background:none;color:inherit;width:34px;height:36px;font-size:16px;border-radius:8px;margin-left:2px;cursor:pointer}
+.it .mv:disabled{opacity:.3;cursor:default}
+.it .mv:hover:not(:disabled){border-color:currentColor}
 .tot{margin-left:auto;width:min(360px,100%);margin-top:14px}
 .tot div{display:flex;justify-content:space-between;padding:6px 0;font-variant-numeric:tabular-nums}
 .tot .big{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:700;font-size:19px}
@@ -429,6 +433,8 @@ const dlg=$('#dlg');let E=null;
 function openEditor(type,id){
   const src=id&&S.docs.find(d=>d.id===id);
   E=src?JSON.parse(JSON.stringify(src)):{id:null,type,no:'',date:today(),due:type==='IV'?addDays(today(),30):'',contactId:S.contacts.find(c=>c.type==='customer')?.id||'',items:[{name:'',unit:'',qty:1,price:0,disc:0}],vat:true,wht:0,status:type==='RE'?'paid':'draft',note:type==='QT'?QT_TERMS:'',ref:'',project:''};
+  let restored=false;clearTimeout(AST);ASD=false;
+  if(!src){try{const dr=JSON.parse(localStorage.getItem(DK(type))||'null');if(dr&&dr.items){E={...E,...dr,id:null,no:''};restored=true}}catch(e){}}
   const T=TYPE[E.type];
   dlg.innerHTML=`<form id="ef"><div class="dh"><h2>${src?'แก้ไข':'สร้าง'}${T.t} ${src?esc(E.no):''}</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
    <div class="fg">
@@ -457,7 +463,7 @@ function openEditor(type,id){
    </div>
    <label class="f">หมายเหตุ / เงื่อนไขการชำระเงินและการรับประกัน<textarea id="e-note">${esc(E.note)}</textarea></label>
    <div class="tot" id="tot"></div>
-  </div><div class="df"><button type="button" class="btn" data-close>ยกเลิก</button>${E.type!=='RE'?'<button type="submit" class="btn" value="draft">บันทึกร่าง</button>':''}<button type="submit" class="btn pri" value="final">${E.type==='RE'?'บันทึก':'บันทึกและอนุมัติ'}</button></div></form>`;
+  </div><div class="df"><span id="as" class="muted" style="margin-right:auto;align-self:center;font-size:13px">${src?'แก้ไขแล้วบันทึกอัตโนมัติ':restored?'กู้คืนฉบับร่างที่ยังไม่ได้บันทึก <button type="button" class="btn sm" data-dropdraft>ทิ้งฉบับร่าง</button>':'ฉบับร่างถูกเก็บอัตโนมัติ'}</span><button type="button" class="btn" data-close>${src?'ปิด':'ยกเลิก'}</button>${E.type!=='RE'?'<button type="submit" class="btn" value="draft">บันทึกร่าง</button>':''}<button type="submit" class="btn pri" value="final">${E.type==='RE'?'บันทึก':'บันทึกและอนุมัติ'}</button></div></form>`;
   drawItems();if(!dlg.open)dlg.showModal();
 }
 function custOpts(sel){const L=S.contacts.filter(c=>c.type==='customer');return(L.length?'':'<option value="">ยังไม่มีลูกค้า กด + ลูกค้าใหม่</option>')+L.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('')}
@@ -469,7 +475,7 @@ function saveNewCust(){
   S.contacts.push(c);save();E.contactId=c.id;$('#e-c').innerHTML=custOpts(c.id);$('#nc').hidden=true;toast('เพิ่มลูกค้า '+name+' แล้ว');
 }
 function drawItems(){
-  $('#items').innerHTML=E.items.map((it,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="ชื่อรายการ" required></td><td><input data-i="${i}" data-f="qty" type="number" min="0" step="any" value="${it.qty}"></td><td><input data-i="${i}" data-f="unit" value="${esc(it.unit)}"></td><td><input data-i="${i}" data-f="price" type="number" min="0" step="any" value="${it.price}"></td><td><input data-i="${i}" data-f="disc" type="number" min="0" step="any" value="${it.disc}"></td><td class="n" id="lt${i}">${money(it.qty*it.price-it.disc)}</td><td><button type="button" class="del" data-rm="${i}" aria-label="ลบบรรทัด">×</button></td></tr>`).join('');
+  $('#items').innerHTML=E.items.map((it,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="ชื่อรายการ" required></td><td><input data-i="${i}" data-f="qty" type="number" min="0" step="any" value="${it.qty}"></td><td><input data-i="${i}" data-f="unit" value="${esc(it.unit)}"></td><td><input data-i="${i}" data-f="price" type="number" min="0" step="any" value="${it.price}"></td><td><input data-i="${i}" data-f="disc" type="number" min="0" step="any" value="${it.disc}"></td><td class="n" id="lt${i}">${money(it.qty*it.price-it.disc)}</td><td class="mvc"><button type="button" class="mv" data-mv="${i}:-1" aria-label="ย้ายขึ้น" title="ย้ายขึ้น" ${i?'':'disabled'}>↑</button><button type="button" class="mv" data-mv="${i}:1" aria-label="ย้ายลง" title="ย้ายลง" ${i<E.items.length-1?'':'disabled'}>↓</button><button type="button" class="del" data-rm="${i}" aria-label="ลบบรรทัด">×</button></td></tr>`).join('');
   drawTot();
 }
 function drawTot(){
@@ -480,9 +486,25 @@ function saveDoc(mode){
   E.contactId=$('#e-c').value;E.date=$('#e-d').value||today();E.due=$('#e-due')?.value||'';E.note=$('#e-note').value;E.project=$('#e-p').value;
   if(!E.contactId){toast('กรุณาเพิ่มลูกค้าก่อน');return}
   if(mode==='final'&&E.status==='draft')E.status=E.type==='QT'?'pending':E.type==='IV'?'pending':'paid';
+  clearTimeout(AST);ASD=false;try{localStorage.removeItem(DK(E.type))}catch(e){}
   if(E.id){const i=S.docs.findIndex(d=>d.id===E.id);S.docs[i]=E}else{E.id=uid();E.no=nextNo(E.type,E.date);S.docs.push(E)}
   save();dlg.close();const id=E.id;render();preview(id);toast('บันทึกแล้ว '+E.no+(E.type==='RE'?stockNote(E):''));
 }
+
+/* ---------- บันทึกอัตโนมัติในฟอร์มเอกสาร ----------
+   เอกสารที่มีอยู่แล้ว: บันทึกลงฐานข้อมูลเองหลังหยุดพิมพ์ 1.2 วินาที และทันทีเมื่อปิดฟอร์ม
+   เอกสารใหม่: เก็บเป็นฉบับร่างในเครื่อง เปิดฟอร์มใหม่ครั้งหน้าจะกู้คืนให้ */
+let AST=0,ASD=false;
+const DK=type=>'np-draft-'+type;
+const hm=()=>{const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
+function autoSave(){
+  clearTimeout(AST);if(!E||!$('#ef'))return;ASD=false;
+  E.contactId=$('#e-c').value;E.date=$('#e-d').value||today();E.due=$('#e-due')?.value||'';E.note=$('#e-note').value;E.project=$('#e-p').value;
+  const as=$('#as');
+  if(E.id){const i=S.docs.findIndex(d=>d.id===E.id);if(i<0||!E.contactId)return;const x=JSON.parse(JSON.stringify(E));if(JSON.stringify(S.docs[i])===JSON.stringify(x))return;S.docs[i]=x;save();render();if(as)as.textContent='บันทึกอัตโนมัติแล้ว '+hm()}
+  else{try{localStorage.setItem(DK(E.type),JSON.stringify(E))}catch(e){}if(as)as.textContent='เก็บฉบับร่างอัตโนมัติแล้ว '+hm()}
+}
+function asSoon(){ASD=true;clearTimeout(AST);AST=setTimeout(autoSave,1200)}
 
 /* ---------- ดูเอกสาร ---------- */
 function preview(id){
@@ -1044,7 +1066,7 @@ function remove(coll,id,label){const i=S[coll].findIndex(x=>x.id===id);if(i<0)re
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave]');
+  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft]');
   if(!t)return;const D=t.dataset;
   if('close' in D)dlg.close();
   else if(D.sttab){stTab=D.sttab;render()}
@@ -1072,8 +1094,10 @@ document.addEventListener('click',e=>{
   else if(D.convert)convert(D.convert);
   else if(D.approve){S.docs.find(x=>x.id===D.approve).status='approved';save();render();preview(D.approve)}
   else if(D.tab){tab=D.tab;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));$('#rows').innerHTML=docRows()}
-  else if('addrow' in D){E.items.push({name:'',unit:'',qty:1,price:0,disc:0});drawItems()}
-  else if(D.rm){E.items.splice(+D.rm,1);if(!E.items.length)E.items.push({name:'',unit:'',qty:1,price:0,disc:0});drawItems()}
+  else if('addrow' in D){E.items.push({name:'',unit:'',qty:1,price:0,disc:0});drawItems();asSoon()}
+  else if(D.rm){E.items.splice(+D.rm,1);if(!E.items.length)E.items.push({name:'',unit:'',qty:1,price:0,disc:0});drawItems();asSoon()}
+  else if(D.mv){const[i,d]=D.mv.split(':').map(Number),j=i+d;if(j>=0&&j<E.items.length){[E.items[i],E.items[j]]=[E.items[j],E.items[i]];drawItems();asSoon();const b=document.querySelector(`[data-mv="${j}:${d}"]`)||document.querySelector(`[data-mv="${j}:${-d}"]`);if(b)b.focus()}}
+  else if('dropdraft' in D){try{localStorage.removeItem(DK(E.type))}catch(e){}openEditor(E.type)}
   else if('ex' in D)exForm(D.ex);
   else if('ct' in D)ctForm(D.ct);
   else if('pd' in D)pdForm(D.pd);
@@ -1122,7 +1146,12 @@ document.addEventListener('submit',e=>{
   else if(f.id==='pf')changePw(f);
   else if(f.id==='sf'){Object.assign(S.company,Object.fromEntries(new FormData(f)));save();render();toast('บันทึกการตั้งค่าแล้ว')}
 });
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+/* แตะพื้นที่ว่างนอกกล่อง: ปิดเฉพาะหน้าดูข้อมูล ถ้าเป็นฟอร์มจะไม่ปิด งานไม่หลุด (ปิดด้วยปุ่ม × หรือ ยกเลิก) */
+dlg.addEventListener('click',e=>{if(e.target===dlg&&!dlg.querySelector('form'))dlg.close()});
+dlg.addEventListener('cancel',e=>{if(dlg.querySelector('form'))e.preventDefault()});
+dlg.addEventListener('close',()=>{if(ASD)autoSave()});
+document.addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('#ef')&&!t.closest('#nc'))asSoon()});
+document.addEventListener('change',e=>{const t=e.target;if(t.closest&&t.closest('#ef')&&!t.closest('#nc'))asSoon()});
 window.addEventListener('hashchange',go);
 /* ---------- Supabase: ล็อกอิน + ซิงก์ข้อมูล ---------- */
 const RECOVERY=/type=recovery/.test(location.hash),LINKERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
