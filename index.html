@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#062a52">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
@@ -11,6 +11,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NP_Service">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/ios/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/ios/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/ios/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:320px) and (device-height:568px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/ios/splash-640x1136.png">
 <title>NUMPON-SME · NP_Service ใบเสนอราคาระบบไฟฟ้า</title>
 <meta name="claude:search" content="NP_Service, a Thai quotation and billing web app for electrical and solar installation work, in the style of FlowAccount, with a dashboard, quotations, invoices, receipts and tax invoices, expenses, contacts and products. Users create documents with line items, 7% VAT and withholding tax, convert quotations to invoices to receipts, preview A4 documents with the amount in Thai words, download them as full A4 PDFs or short 80 mm receipt slips, and view a monthly VAT and withholding tax report. Navy blue sidebar with the NP Service sun-and-panel logo and yellow accents on a white workspace with bar charts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -255,7 +267,14 @@ dialog::backdrop{background:#04122ad9;-webkit-backdrop-filter:blur(3px);backdrop
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:600px){.card{padding:16px;border-radius:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.hero,.kpi:last-child{grid-column:1/-1}.kpi{padding:14px 14px 12px}.kpi b{font-size:22px}.kpi .ki{width:30px;height:30px;right:10px;top:10px;border-radius:10px}.kpi .ki svg{width:16px;height:16px}.kpi>span:first-of-type{padding-right:34px;font-size:13px}.kpi.hero>span:first-of-type{padding-right:40px}}
 </style>
+<style id="ld-fallback">/* iOS/Safari ต่ำกว่า 17.5 ไม่รู้จัก light-dark() — ใช้ค่าสีสำรอง */
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#14110f;--mut:#5d6072;--line:#e3e4ea;--pan:#f4f5f9;--brt:#0a4f8f;--side:#0a4f8f;--warn:#b45309;--bad:#c4262e;--ok:#0a4f8f;--page:#eef3f9;--card:#fff}.be{background:#f5b400}.c-pending{background:#fff1e0}.c-over{background:#ffe6e7}.c-part{background:#efe6ff;color:#6b3fc4}.c-ok{background:#e3eefa}.card{border-color:#e1e9f4}.kpi{border:1px solid #e1e9f4}.kpi .ki{background:#e8f1fb}.chart{background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#e6edf7 calc(25% - 1px),#e6edf7 25%)}tbody tr.click:hover{background:#f1f6fd}@media(prefers-color-scheme:dark){:root{--bg:#0d0e18;--ink:#e9eaf3;--mut:#9a9db2;--line:#262839;--pan:#151727;--brt:#7fb6ec;--side:#062f57;--warn:#f5a14a;--bad:#ff6b72;--ok:#7fb6ec;--page:#070a14;--card:#10152a}.be{background:#e0a400}.c-pending{background:#3a2610}.c-over{background:#3d1418}.c-part{background:#2a1d45;color:#c4a8ff}.c-ok{background:#0f2f4f}.card{border-color:#1b2240}.kpi{border:1px solid #1b2240}.kpi .ki{background:#16305a}.chart{background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#1a2240 calc(25% - 1px),#1a2240 25%)}tbody tr.click:hover{background:#141b36}}}</style>
 <style id="mobile">
+/* iPhone: ช่องกรอกต้อง 16px ขึ้นไป ไม่งั้น Safari ซูมหน้าจอเองตอนแตะ · เว้นขอบล่าง (แถบโฮม) */
+@supports(-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
+main{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+#toast{margin-bottom:env(safe-area-inset-bottom)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .chips{display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;vertical-align:middle}
 /* ===== มือถือ: ตัวอักษรเล็กลง หน้าต่างเต็มจอ รายการสินค้าแบบการ์ด ===== */
 @media(max-width:600px){
@@ -343,6 +362,7 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* ---------- เวอร์ชันเว็บ: เพิ่มรายการบนสุดทุกครั้งที่ออกเวอร์ชันใหม่ ---------- */
 const VERSIONS=[
+  {v:'2.2',d:'2026-12-29',n:['ใช้บน iPhone/iPad: ติดตั้งจาก Safari ลงหน้าจอโฮม มีหน้าจอเปิดแอป และหน้าจอไม่ซูมเองตอนแตะช่องกรอก','ดาวน์โหลด PDF/Excel บน iPhone เปิดเมนูแชร์ของ iOS (บันทึกไปยังไฟล์ / ส่ง LINE / พิมพ์)','ปุ่ม โหลดแอปใหม่ ในหน้า มีอะไรใหม่ ใช้รับอัปเดตล่าสุด']},
   {v:'2.1',d:'2026-12-29',n:['ปรับขนาดให้เหมาะกับโทรศัพท์: ตัวอักษรเล็กลง หน้าต่างเต็มจอ หัวหน้าต่างไม่ล้น','รายการสินค้าในเอกสารแสดงเป็นการ์ด เห็นชื่อสินค้าเต็ม ไม่ต้องเลื่อนซ้าย-ขวา','ป้ายสถานะไม่ล้นขอบจอ ปุ่มด้านล่างกระชับขึ้น']},
   {v:'2.0',d:'2026-12-29',n:['แอป Android (APK) ดาวน์โหลดติดตั้งได้จากปุ่ม ติดตั้งแอป ในมือถือ Android','ในแอป: ดาวน์โหลด PDF/Excel แล้วแชร์ไป LINE หรือบันทึกลงเครื่อง · ปุ่มย้อนกลับปิดหน้าต่าง · ถ่ายรูปบิลได้','แอปโหลดหน้าเว็บล่าสุดเสมอ แก้ไขระบบครั้งต่อไปไม่ต้องติดตั้งแอปใหม่']},
   {v:'1.9.1',d:'2026-12-29',n:['ใบแจ้งหนี้ที่รับมัดจำแล้ว แสดง 2 สถานะ: ชำระบางส่วน + รอชำระ (ยอดที่เหลือ) และอยู่ทั้งแท็บ ชำระบางส่วน และ รอชำระ','ประวัติการชำระมีบรรทัด ส่วนที่เหลือ รอชำระ พร้อมวันครบกำหนด']},
@@ -384,13 +404,14 @@ async function installApp(){
     if(!dlg.open)dlg.showModal();return;
   }
   dlg.innerHTML=`<div class="dh"><h2>ติดตั้งแอปบน iPhone / iPad</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
-   <ol class="ios-steps"><li>เปิดลิงก์นี้ใน <b>Safari</b></li><li>แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่างหรือด้านบนของจอ</li><li>เลื่อนลงแล้วแตะ <b>เพิ่มไปยังหน้าจอโฮม</b></li><li>แตะ <b>เพิ่ม</b> ไอคอน NP_Service จะอยู่บนหน้าจอโฮม</li></ol></div>`;
+   <ol class="ios-steps"><li>เปิดลิงก์นี้ใน <b>Safari</b> (หรือ Chrome บน iOS 16.4 ขึ้นไป)</li><li>แตะปุ่ม <b>แชร์</b> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg> ด้านล่างหรือด้านบนของจอ</li><li>เลื่อนลงแล้วแตะ <b>เพิ่มไปยังหน้าจอโฮม</b></li><li>แตะ <b>เพิ่ม</b> แล้วเปิดแอป NP_Service จากไอคอนบนหน้าจอโฮม</li><li>เข้าสู่ระบบด้วยอีเมลเดิมอีกครั้ง (แอปบนหน้าจอโฮมแยกการเข้าสู่ระบบจาก Safari)</li></ol>
+   <p class="muted" style="font-size:13px">ในแอป: ดาวน์โหลด PDF จะเปิดเมนูแชร์ เลือก <b>บันทึกไปยังไฟล์</b> หรือส่ง LINE ได้ · ถ้าต้องการอัปเดตล่าสุด แตะป้ายเวอร์ชันในเมนู แล้วแตะ โหลดแอปใหม่</p></div>`;
   if(!dlg.open)dlg.showModal();
 }
 drawInstall();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function showVersions(){
-  dlg.innerHTML=`<div class="dh"><h2>มีอะไรใหม่</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db"><ul class="chg">${VERSIONS.map((V,i)=>`<li><h3>v${V.v}${i?'':' <span class="chip c-ok">ล่าสุด</span>'}<span>${thd(V.d)}</span></h3><ul>${V.n.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ul></div>`;
+  dlg.innerHTML=`<div class="dh"><h2>มีอะไรใหม่</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db"><p style="margin-top:0"><button type="button" class="btn sm" data-reload>↻ โหลดแอปใหม่ (รับอัปเดตล่าสุด)</button></p><ul class="chg">${VERSIONS.map((V,i)=>`<li><h3>v${V.v}${i?'':' <span class="chip c-ok">ล่าสุด</span>'}<span>${thd(V.d)}</span></h3><ul>${V.n.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ul></div>`;
   if(!dlg.open)dlg.showModal();
 }
 const money=n=>(+n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -844,6 +865,7 @@ async function makePdf(kind,id){
       pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,w,h);
     }
     const fname=`${d.no}${kind==='slip'?'-slip':''}.pdf`;
+    if(dl==='native'&&isIOS()){await iosSave(fname,pdf.output('blob'));return}
     if(dl==='native'){pdf.save(fname);toast('ดาวน์โหลด '+d.no+' แล้ว');return}
     const r=await dl.save({filename:fname,data:pdf.output('blob')});
     if(r.status==='saved')toast('ดาวน์โหลด '+d.no+' แล้ว');
@@ -1330,14 +1352,25 @@ function impApply(){
   const R=impRun(true);try{localStorage.setItem(MKEY,String(+IM.opt.pct||0))}catch(e){}
   IMdone=`นำเข้าเรียบร้อย: สินค้าใหม่ ${R.nNew} · อัปเดต ${R.nUpd} · รับเข้าสต็อก ${R.nq} รายการ (รวม ${qf(R.qsum)})`;IM=null;save();render();toast('นำเข้าสินค้าแล้ว');
 }
+/* iPhone: เปิดเมนูแชร์ของ iOS (บันทึกลงแอปไฟล์ / ส่ง LINE / พิมพ์) */
+let IOSF=null;
+async function iosSave(name,blob){
+  const f=new File([blob],name,{type:blob.type||'application/octet-stream'});
+  const go=async()=>{try{await navigator.share({files:[f],title:name})}catch(e){if(!e||e.name!=='AbortError')throw e}};
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await go();return'shared'}catch(e){if(e&&e.name==='NotAllowedError'){IOSF=go;toast('ไฟล์ '+name+' พร้อมแล้ว','share');return'pending'}}
+  }
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
 async function saveFile(name,blob){
   if(!dl){toast('การดาวน์โหลดใช้ได้เมื่อเปิดหน้านี้ใน Claude');return}
+  if(dl==='native'&&isIOS())return iosSave(name,blob);
   if(dl==='native'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
   await dl.save({filename:name,data:blob});
 }
 async function impTemplate(){
   try{await loadXlsx();const ws=XLSX.utils.aoa_to_sheet([['ProductCode','Name','Unit','Category','UnitPrice','BuyPrice','Qty'],['SL-550','แผงโซลาร์เซลล์ Mono 550W','แผง','โซลาร์',5880,4200,20],['CB-THW4','สายไฟ THW 1x4 sq.mm.','เมตร','สายไฟ','','20',500]]);ws['!cols']=[{wch:14},{wch:36},{wch:8},{wch:12},{wch:11},{wch:11},{wch:8}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'สินค้า');
-    await saveFile('NP_Service_import_template.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));toast('ดาวน์โหลดแม่แบบแล้ว')}
+    const st=await saveFile('NP_Service_import_template.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));if(st!=='pending')toast('ดาวน์โหลดแม่แบบแล้ว')}
   catch(e){console.error(e);toast('สร้างแม่แบบไม่สำเร็จ')}
 }
 
@@ -1370,12 +1403,12 @@ let undo=null,tt;
 /* ตอนเปิดหน้าต่างอยู่ ส่วนอื่นของหน้าจะกดไม่ได้ จึงย้ายแถบแจ้งเตือนเข้าไปในหน้าต่าง เพื่อให้ปุ่ม เลิกทำ กดได้ */
 function toastEl(){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast'}const host=dlg.open?dlg:document.body;if(el.parentNode!==host)host.appendChild(el);return el}
 dlg.addEventListener('close',()=>{const el=document.getElementById('toast');if(el&&el.parentNode===dlg)document.body.appendChild(el)});
-function toast(msg,canUndo){const el=toastEl();el.innerHTML=esc(msg)+(canUndo?' <button data-undo>เลิกทำ</button>':'');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),5000)}
+function toast(msg,canUndo){const el=toastEl();el.innerHTML=esc(msg)+(canUndo==='share'?' <button data-iosshare>แชร์ / บันทึก</button>':canUndo?' <button data-undo>เลิกทำ</button>':'');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),5000)}
 function remove(coll,id,label){const i=S[coll].findIndex(x=>x.id===id);if(i<0)return;let ex=null;if(coll==='products'){ex=S.stock.filter(m=>m.productId===id);S.stock=S.stock.filter(m=>m.productId!==id)}undo={coll,i,item:S[coll][i],ex};S[coll].splice(i,1);save();if(dlg.open)dlg.close();render();toast('ลบ '+label+' แล้ว',true)}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft],[data-ver],[data-np],[data-npx],[data-npsave],[data-uprice],[data-upx],[data-upr],[data-upall],[data-npfrom],[data-install],[data-depay],[data-revert],[data-pwa]');
+  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft],[data-ver],[data-np],[data-npx],[data-npsave],[data-uprice],[data-upx],[data-upr],[data-upall],[data-npfrom],[data-install],[data-depay],[data-revert],[data-pwa],[data-iosshare],[data-reload]');
   if(!t)return;const D=t.dataset;
   if('close' in D)dlg.close();
   else if(D.sttab){stTab=D.sttab;render()}
@@ -1413,6 +1446,8 @@ document.addEventListener('click',e=>{
   else if('ver' in D)showVersions();
   else if('install' in D)installApp();
   else if('pwa' in D){dlg.close();pwaPrompt()}
+  else if('iosshare' in D){const f=IOSF;IOSF=null;if(f)f().catch(()=>toast('แชร์ไม่สำเร็จ ลองอีกครั้ง'))}
+  else if('reload' in D){location.reload()}
   else if('np' in D){if($('#np').hidden)openNewProd();else $('#np').hidden=true}
   else if('npx' in D){$('#np').hidden=true;NPI=-1}
   else if('npsave' in D)saveNewProd();
