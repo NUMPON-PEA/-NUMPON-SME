@@ -168,6 +168,10 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mu
 .it td{padding:6px 4px;border:0}
 .it th{padding:6px 4px}
 .it .del{border:0;background:none;color:var(--bad);width:40px;height:44px;font-size:20px;border-radius:8px}
+.stkw{min-height:0;margin-top:3px;line-height:1.2}
+.stk{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.stk.ok{color:#166534;background:#dcfce7}
+.stk.no{color:#b91c1c;background:#fee2e2}
 .it td.mvc{white-space:nowrap;text-align:right}
 .it .mv{border:1px solid var(--line);background:none;color:inherit;width:34px;height:36px;font-size:16px;border-radius:8px;margin-left:2px;cursor:pointer}
 .it .mv:disabled{opacity:.3;cursor:default}
@@ -287,6 +291,7 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* ---------- เวอร์ชันเว็บ: เพิ่มรายการบนสุดทุกครั้งที่ออกเวอร์ชันใหม่ ---------- */
 const VERSIONS=[
+  {v:'1.6',d:'2026-12-29',n:['แสดงสต็อกตอนเลือกสินค้าในใบเสนอราคา/ใบแจ้งหนี้: มีของ = สีเขียว พร้อมจำนวน, หมดหรือไม่พอ = สีแดง','ช่องค้นหาสินค้าบอกจำนวนคงเหลือด้วย','ตัดสต็อกเฉพาะเมื่อลูกค้าชำระเงินแล้ว (ออกใบเสร็จรับเงิน) ใบเสนอราคาและใบแจ้งหนี้ไม่ตัด']},
   {v:'1.5',d:'2026-12-29',n:['ติดตั้งเป็นแอปได้ (Android, iPhone, คอมพิวเตอร์) ปุ่ม ติดตั้งแอป ที่มุมล่างของเมนู','ไอคอนแอปใหม่ เปิดเต็มจอแบบแอป และกดค้างที่ไอคอนเพื่อไปที่ใบเสนอราคา ใบแจ้งหนี้ หรือค่าใช้จ่ายได้ทันที','เปิดแอปเร็วขึ้น (เก็บไฟล์ไว้ในเครื่อง) และอัปเดตเป็นเวอร์ชันล่าสุดเองเมื่อมีเน็ต']},
   {v:'1.4.1',d:'2026-12-29',n:['แตะพื้นที่ว่างนอกกล่อง (สีน้ำเงิน) ไม่ปิดหน้าดูเอกสารอีกต่อไป หน้าไม่หาย ปิดด้วยปุ่ม × เท่านั้น']},
   {v:'1.4',d:'2026-12-29',n:['ปุ่ม + สินค้าใหม่ ในใบเสนอราคา/ใบแจ้งหนี้: เพิ่มสินค้าเข้าระบบแล้วใส่ในใบทันที (เติมข้อมูลจากบรรทัดที่พิมพ์ไว้ให้)','ปุ่ม อัปเดตราคาขาย: ใช้ราคาขายล่าสุดในใบ หรือบันทึกราคาในใบเป็นราคาขายใหม่ ทีละรายการหรือทั้งหมด']},
@@ -505,6 +510,7 @@ function openEditor(type,id){
     ${E.type==='IV'?`<label class="f">ครบกำหนดชำระ<input type="date" id="e-due" value="${E.due}"></label>`:''}
     ${E.type==='QT'?`<label class="f">ยืนราคาถึง<input type="date" id="e-due" value="${E.due||addDays(E.date,30)}"></label>`:''}
    </div>
+   <p class="muted" style="margin:14px 0 4px;font-size:13px">${E.type==='RE'?'ใบเสร็จนี้จะตัดสต็อกสินค้าที่นับสต็อก':'สต็อกยังไม่ถูกตัด · จะตัดเมื่อลูกค้าชำระเงินแล้ว (ออกใบเสร็จรับเงิน)'} · <span class="stk ok">● มีสต็อก</span> <span class="stk no">● หมด/ไม่พอ</span></p>
    <div class="scroll"><table class="it" style="min-width:640px"><thead><tr><th style="width:36%">รายการ</th><th>จำนวน</th><th>หน่วย</th><th>ราคา/หน่วย</th><th>ส่วนลด</th><th class="n">จำนวนเงิน</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
    <div class="row" style="margin-top:8px"><input id="pick" list="plist" class="search" style="width:min(460px,100%)" placeholder="+ พิมพ์ค้นหาสินค้า/บริการ (${S.products.length} รายการ)" autocomplete="off"><datalist id="plist">${pickOpts()}</datalist><button type="button" class="btn sm" data-addrow>+ เพิ่มบรรทัดว่าง</button><button type="button" class="btn sm" data-np>+ สินค้าใหม่</button><button type="button" class="btn sm" data-uprice>อัปเดตราคาขาย</button></div>
    <div class="nc" id="np" hidden style="margin-top:10px">
@@ -537,8 +543,22 @@ function saveNewCust(){
   const c={id:uid(),type:'customer',name,taxId:tax,branch:v('branch')||(tax?'สำนักงานใหญ่':''),addr:v('addr'),phone:v('phone'),email:''};
   S.contacts.push(c);save();E.contactId=c.id;$('#e-c').innerHTML=custOpts(c.id);$('#nc').hidden=true;toast('เพิ่มลูกค้า '+name+' แล้ว');
 }
+/* ป้ายสต็อกในแต่ละบรรทัด: มีของ = เขียว + จำนวน, หมด/ไม่พอ = แดง (เฉพาะสินค้าที่ติ๊กนับสต็อก) */
+let STK=new Map();
+function loadStk(){
+  STK=new Map(stockCalc().on);
+  if(E&&E.id&&E.type==='RE'){const o=S.docs.find(d=>d.id===E.id);if(o&&o.status==='paid')for(const it of o.items||[]){const p=matchProd(it);if(p&&p.track)STK.set(p.id,r3((STK.get(p.id)||0)+(+it.qty||0)))}}
+}
+function stkHtml(it){
+  const p=matchProd(it);if(!p||!p.track)return'';
+  const q=STK.get(p.id)||0,u=esc(p.unit||it.unit||''),need=+it.qty||0;
+  if(q<=0)return`<span class="stk no">● หมดสต็อก</span>`;
+  if(need>q)return`<span class="stk no">● มี ${qf(q)} ${u} ไม่พอ (ขาด ${qf(r3(need-q))})</span>`;
+  return`<span class="stk ok">● มีสต็อก ${qf(q)} ${u}</span>`;
+}
 function drawItems(){
-  $('#items').innerHTML=E.items.map((it,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="ชื่อรายการ" required></td><td><input data-i="${i}" data-f="qty" type="number" min="0" step="any" value="${it.qty}"></td><td><input data-i="${i}" data-f="unit" value="${esc(it.unit)}"></td><td><input data-i="${i}" data-f="price" type="number" min="0" step="any" value="${it.price}"></td><td><input data-i="${i}" data-f="disc" type="number" min="0" step="any" value="${it.disc}"></td><td class="n" id="lt${i}">${money(it.qty*it.price-it.disc)}</td><td class="mvc"><button type="button" class="mv" data-mv="${i}:-1" aria-label="ย้ายขึ้น" title="ย้ายขึ้น" ${i?'':'disabled'}>↑</button><button type="button" class="mv" data-mv="${i}:1" aria-label="ย้ายลง" title="ย้ายลง" ${i<E.items.length-1?'':'disabled'}>↓</button><button type="button" class="del" data-rm="${i}" aria-label="ลบบรรทัด">×</button></td></tr>`).join('');
+  loadStk();
+  $('#items').innerHTML=E.items.map((it,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="ชื่อรายการ" required><div class="stkw" id="sk${i}">${stkHtml(it)}</div></td><td><input data-i="${i}" data-f="qty" type="number" min="0" step="any" value="${it.qty}"></td><td><input data-i="${i}" data-f="unit" value="${esc(it.unit)}"></td><td><input data-i="${i}" data-f="price" type="number" min="0" step="any" value="${it.price}"></td><td><input data-i="${i}" data-f="disc" type="number" min="0" step="any" value="${it.disc}"></td><td class="n" id="lt${i}">${money(it.qty*it.price-it.disc)}</td><td class="mvc"><button type="button" class="mv" data-mv="${i}:-1" aria-label="ย้ายขึ้น" title="ย้ายขึ้น" ${i?'':'disabled'}>↑</button><button type="button" class="mv" data-mv="${i}:1" aria-label="ย้ายลง" title="ย้ายลง" ${i<E.items.length-1?'':'disabled'}>↓</button><button type="button" class="del" data-rm="${i}" aria-label="ลบบรรทัด">×</button></td></tr>`).join('');
   drawTot();
 }
 function drawTot(){
@@ -755,7 +775,8 @@ function ctForm(id){
 let pq='',PICK=new Map();
 function pickOpts(){
   PICK=new Map();
-  return S.products.map(p=>{let l=p.name+(p.code&&p.code!==p.name?` [${p.code}]`:'')+(+p.price?` ฿${money(p.price)}`:'');let k=l,n=2;while(PICK.has(k))k=l+` (${n++})`;PICK.set(k,p.id);return`<option value="${esc(k)}">`}).join('');
+  const on=stockCalc().on;
+  return S.products.map(p=>{let l=p.name+(p.code&&p.code!==p.name?` [${p.code}]`:'')+(+p.price?` ฿${money(p.price)}`:'')+(p.track?((on.get(p.id)||0)>0?` · มีสต็อก ${qf(on.get(p.id))} ${p.unit||''}`:' · หมดสต็อก'):'');let k=l,n=2;while(PICK.has(k))k=l+` (${n++})`;PICK.set(k,p.id);return`<option value="${esc(k)}">`}).join('');
 }
 function products(){
   return`<div class="top"><div><h1>สินค้า/บริการ</h1><p>${S.products.length} รายการ · ราคาขายไม่รวม VAT</p></div><div class="row"><button class="btn" data-bulk>ตั้งราคาขายจากต้นทุน +${mkUp()}%</button><button class="btn pri" data-pd="">+ เพิ่มสินค้า/บริการ</button></div></div>
@@ -805,7 +826,8 @@ function stockCalc(){
   const L=[];
   for(const m of S.stock)if(PM.has(m.productId))L.push({k:m.type,date:m.date,pid:m.productId,qty:+m.qty||0,ref:m.ref||'',note:m.note||''});
   for(const e of S.expenses)for(const it of e.items||[])if(PM.has(it.pid)&&+it.qty)L.push({k:'buy',date:e.date,pid:it.pid,qty:+it.qty,ref:e.no||'',note:cName(e.vendorId)});
-  for(const d of S.docs)if(d.type==='RE')for(const it of d.items||[]){const p=(it.pid&&PM.get(it.pid))||nm.get(it.name);if(p&&p.track&&+it.qty)L.push({k:'sale',date:d.date,pid:p.id,qty:-it.qty,ref:d.no,note:cName(d.contactId)})}
+  /* ตัดสต็อกเฉพาะเมื่อลูกค้าชำระเงินแล้ว = ใบเสร็จรับเงินสถานะชำระแล้ว (ใบเสนอราคา/ใบแจ้งหนี้ไม่ตัด) */
+  for(const d of S.docs)if(d.type==='RE'&&d.status==='paid')for(const it of d.items||[]){const p=(it.pid&&PM.get(it.pid))||nm.get(it.name);if(p&&p.track&&+it.qty)L.push({k:'sale',date:d.date,pid:p.id,qty:-it.qty,ref:d.no,note:cName(d.contactId)})}
   L.sort((a,b)=>b.date.localeCompare(a.date));
   const on=new Map();for(const m of L)on.set(m.pid,r3((on.get(m.pid)||0)+m.qty));
   return{L,on,PM};
@@ -1236,7 +1258,7 @@ document.addEventListener('input',e=>{
     if(t.name==='buyPrice'){if(F.price.dataset.man!=='1'||cost>0&&+F.price.value===0){const pc=F.mk.value===''?mkUp():+F.mk.value;F.price.value=sellFrom(cost,pc);F.mb.value=cost>0?r2(+F.price.value-cost):''}else sync();return}
     if(t.name==='price'){t.dataset.man='1';sync();return}}
   if(t.id==='pick'&&PICK.has(t.value)){t.dispatchEvent(new Event('change',{bubbles:true}));return}
-  if(t.dataset.f&&E){const it=E.items[+t.dataset.i],f=t.dataset.f;it[f]=['qty','price','disc'].includes(f)?(+t.value||0):t.value;const c=$('#lt'+t.dataset.i);if(c)c.textContent=money(it.qty*it.price-it.disc);drawTot()}
+  if(t.dataset.f&&E){const it=E.items[+t.dataset.i],f=t.dataset.f;it[f]=['qty','price','disc'].includes(f)?(+t.value||0):t.value;const c=$('#lt'+t.dataset.i);if(c)c.textContent=money(it.qty*it.price-it.disc);if(f==='name'||f==='qty'){const sk=$('#sk'+t.dataset.i);if(sk)sk.innerHTML=stkHtml(it)}drawTot()}
   if(t.id==='e-vat'){E.vat=t.checked;drawTot()}
   if(t.id==='e-wht'){E.wht=+t.value;drawTot()}
 });
