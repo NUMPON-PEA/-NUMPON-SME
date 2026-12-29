@@ -136,6 +136,11 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--pan)}
 .c-draft{background:var(--pan);color:var(--mut)}
 .c-pending{background:light-dark(#fff1e0,#3a2610);color:var(--warn)}
 .c-over{background:light-dark(#ffe6e7,#3d1418);color:var(--bad)}
+.c-part{background:light-dark(#efe6ff,#2a1d45);color:light-dark(#6b3fc4,#c4a8ff)}
+.payh{background:var(--card,#fff);border:1px solid var(--line,#e3e5ec);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:14px}
+.payh .lnk{background:none;border:0;padding:0;color:var(--pri,#0a4d8c);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.payh h3{margin:0 0 8px;font-size:15px}.payh table{width:100%;border-collapse:collapse}.payh td{padding:5px 4px;border-top:1px solid var(--line,#e3e5ec)}
+.payh .sum{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-weight:600}.payh .sum .owe{color:var(--bad)}
 .c-ok{background:light-dark(#e3eefa,#0f2f4f);color:var(--ok)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
 .tabs button{border:0;background:none;padding:8px 14px;border-radius:99px;min-height:40px;color:var(--mut);flex:none}
@@ -291,6 +296,7 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* ---------- เวอร์ชันเว็บ: เพิ่มรายการบนสุดทุกครั้งที่ออกเวอร์ชันใหม่ ---------- */
 const VERSIONS=[
+  {v:'1.8',d:'2026-12-29',n:['ปุ่ม รับชำระมัดจำ ในใบแจ้งหนี้: ออกใบเสร็จมัดจำ ใบแจ้งหนี้เปลี่ยนเป็น ชำระบางส่วน แล้วรับชำระส่วนที่เหลือทีหลัง (หักมัดจำให้อัตโนมัติ)','สถานะ/แท็บ ชำระบางส่วน พร้อมประวัติการชำระ ยอดชำระแล้ว และคงค้าง · ลูกหนี้ค้างรับคิดเฉพาะยอดคงค้าง','ปุ่ม ↶ ถอยรายการ: ยกเลิกการรับชำระครั้งล่าสุด (คืนสต็อกให้) หรือย้อนสถานะใบเสนอราคา · มีปุ่มเลิกทำ · ลบใบแจ้งหนี้แล้วใบเสนอราคากลับเป็นอนุมัติแล้ว']},
   {v:'1.7',d:'2026-12-29',n:['ใบแจ้งหนี้ดึงข้อมูลจากใบเสนอราคาที่อนุมัติแล้วได้ (ลูกค้า ชื่องาน รายการ เงื่อนไข มัดจำ) และปิดใบเสนอราคาเป็น ออกใบแจ้งหนี้แล้ว ให้อัตโนมัติ','ข้อมูลมัดจำ (% หรือจำนวนเงิน) ในใบเสนอราคา/ใบแจ้งหนี้/ใบเสร็จ: แสดงยอดมัดจำ หักมัดจำที่รับแล้ว หรือเรียกเก็บเฉพาะมัดจำ แสดงในเอกสาร PDF และสลิป','ยอดค้างรับ รายได้ และรายงานภาษีคิดตามยอดที่เรียกเก็บจริงหลังหักมัดจำ · ใบเสร็จรับเฉพาะมัดจำไม่ตัดสต็อก']},
   {v:'1.6',d:'2026-12-29',n:['แสดงสต็อกตอนเลือกสินค้าในใบเสนอราคา/ใบแจ้งหนี้: มีของ = สีเขียว พร้อมจำนวน, หมดหรือไม่พอ = สีแดง','ช่องค้นหาสินค้าบอกจำนวนคงเหลือด้วย','ตัดสต็อกเฉพาะเมื่อลูกค้าชำระเงินแล้ว (ออกใบเสร็จรับเงิน) ใบเสนอราคาและใบแจ้งหนี้ไม่ตัด']},
   {v:'1.5',d:'2026-12-29',n:['ติดตั้งเป็นแอปได้ (Android, iPhone, คอมพิวเตอร์) ปุ่ม ติดตั้งแอป ที่มุมล่างของเมนู','ไอคอนแอปใหม่ เปิดเต็มจอแบบแอป และกดค้างที่ไอคอนเพื่อไปที่ใบเสนอราคา ใบแจ้งหนี้ หรือค่าใช้จ่ายได้ทันที','เปิดแอปเร็วขึ้น (เก็บไฟล์ไว้ในเครื่อง) และอัปเดตเป็นเวอร์ชันล่าสุดเองเมื่อมีเน็ต']},
@@ -387,6 +393,12 @@ function seed(){
   return D;
 }
 const QT_TERMS='เงื่อนไข: ชำระมัดจำ 50% เมื่อยืนยันสั่งงาน ส่วนที่เหลือชำระเมื่อติดตั้งแล้วเสร็จ | รับประกันงานติดตั้ง 2 ปี อุปกรณ์รับประกันตามผู้ผลิต | ราคานี้รวมค่าขนส่งในพื้นที่ให้บริการ';
+/* การชำระของใบแจ้งหนี้ = ใบเสร็จ (สถานะชำระแล้ว) ที่อ้างอิงเลขใบแจ้งหนี้ */
+const recsOf=iv=>S.docs.filter(d=>d.type==='RE'&&d.status==='paid'&&d.ref&&d.ref===iv.no).sort((a,b)=>(a.date+a.no).localeCompare(b.date+b.no));
+function payInfo(iv){const k=calc(iv),R=recsOf(iv),paid=r2(R.reduce((a,x)=>a+calc(x).due,0));return{k,R,paid,owe:Math.max(0,r2(k.due-paid))}}
+const owedOf=iv=>iv.status==='partial'?payInfo(iv).owe:calc(iv).due;
+function syncIV(iv){if(!iv||iv.type!=='IV'||iv.status==='draft')return;const p=payInfo(iv);iv.status=p.R.length&&p.owe<=0.005?'paid':p.paid>0?'partial':'pending'}
+const recKind=re=>{const p=depOf(re);return p&&p.use==='bill'?'มัดจำ':p&&p.use==='paid'?'ส่วนที่เหลือ (หักมัดจำ)':'เต็มจำนวน'};
 function mk(type,date,contactId,items,wht){const d={id:uid(),type,no:nextNo(type,date),date,due:'',contactId,items:items.map(x=>({...x})),vat:true,wht:wht||0,status:'draft',note:'',ref:''};S.docs.push(d);return d}
 const PFX={QT:'QT',IV:'IV',RE:'RE'};
 function nextNo(type,date){const p=PFX[type]+date.slice(0,7).replace('-','');const n=S.docs.filter(d=>d.no.startsWith(p)).reduce((m,d)=>Math.max(m,parseInt(d.no.slice(p.length))||0),0)+1;return p+String(n).padStart(4,'0')}
@@ -425,7 +437,7 @@ let route='dashboard',tab='all',q='';
 
 function status(d){
   if(d.type==='IV'&&d.status==='pending'&&d.due&&d.due<today())return['c-over','เกินกำหนด'];
-  return({draft:['c-draft','ร่าง'],pending:['c-pending',d.type==='QT'?'รออนุมัติ':'รอชำระ'],approved:['c-ok','อนุมัติแล้ว'],done:['c-ok','ออกใบแจ้งหนี้แล้ว'],paid:['c-ok','ชำระแล้ว'],unpaid:['c-pending','รอจ่าย']})[d.status]||['c-draft',d.status];
+  return({draft:['c-draft','ร่าง'],pending:['c-pending',d.type==='QT'?'รออนุมัติ':'รอชำระ'],approved:['c-ok','อนุมัติแล้ว'],done:['c-ok','ออกใบแจ้งหนี้แล้ว'],paid:['c-ok','ชำระแล้ว'],partial:['c-part','ชำระบางส่วน'],unpaid:['c-pending','รอจ่าย']})[d.status]||['c-draft',d.status];
 }
 const chip=d=>{const[c,t]=status(d);return`<span class="chip ${c}">${t}</span>`};
 
@@ -451,8 +463,8 @@ function dashboard(){
   const inc=k=>S.docs.filter(d=>d.type==='RE'&&monthKey(d.date)===k).reduce((a,d)=>a+calc(d).psub,0);
   const exp=k=>S.expenses.filter(e=>monthKey(e.date)===k).reduce((a,e)=>a+ecalc(e).sub,0);
   const cur=months[5],I=inc(cur),E=exp(cur);
-  const ar=S.docs.filter(d=>d.type==='IV'&&d.status==='pending');
-  const arSum=ar.reduce((a,d)=>a+calc(d).due,0),over=ar.filter(d=>d.due<t);
+  const ar=S.docs.filter(d=>d.type==='IV'&&(d.status==='pending'||d.status==='partial'));
+  const arSum=ar.reduce((a,d)=>a+owedOf(d),0),arPart=ar.filter(d=>d.status==='partial').length,over=ar.filter(d=>d.due<t);
   const ap=S.expenses.filter(e=>e.status==='unpaid').reduce((a,e)=>a+ecalc(e).net,0);
   const max=Math.max(1,...months.map(k=>Math.max(inc(k),exp(k))));
   const recent=[...S.docs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
@@ -461,7 +473,7 @@ function dashboard(){
   <svg class="bn-art" viewBox="0 0 280 220" aria-hidden="true"><defs><linearGradient id="bgv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a800"/></linearGradient></defs><g fill="none" stroke="#fff" stroke-opacity=".16"><circle cx="150" cy="110" r="52"/><circle cx="150" cy="110" r="84"/><circle cx="150" cy="110" r="116" stroke-dasharray="3 7"/></g><path d="M160 8 78 124h56l-22 88 98-128h-58z" fill="url(#bgv)"/></svg></section>
   <div class="kpis">
    <div class="kpi hero"><i class="ki">${KI.bolt}</i><span>กำไรเดือนนี้ (ก่อน VAT)</span><b>${I-E<0?'−':''}฿${money(Math.abs(I-E))}</b><span>รายรับ ฿${money(I)} · รายจ่าย ฿${money(E)}</span></div>
-   <div class="kpi"><i class="ki">${KI.recv}</i><span>ลูกหนี้ค้างรับ</span><b>฿${money(arSum)}</b><span>${ar.length} ใบ${over.length?` · <span style="color:var(--bad)">เกินกำหนด ${over.length} ใบ</span>`:''}</span></div>
+   <div class="kpi"><i class="ki">${KI.recv}</i><span>ลูกหนี้ค้างรับ</span><b>฿${money(arSum)}</b><span>${ar.length} ใบ${arPart?` · ชำระบางส่วน ${arPart} ใบ`:''}${over.length?` · <span style="color:var(--bad)">เกินกำหนด ${over.length} ใบ</span>`:''}</span></div>
    <div class="kpi"><i class="ki">${KI.pay}</i><span>เจ้าหนี้ค้างจ่าย</span><b>฿${money(ap)}</b><span>${S.expenses.filter(e=>e.status==='unpaid').length} รายการ</span></div>
    <div class="kpi"><i class="ki">${KI.quote}</i><span>ใบเสนอราคารออนุมัติ</span><b>${S.docs.filter(d=>d.type==='QT'&&d.status==='pending').length}</b><span>มูลค่า ฿${money(S.docs.filter(d=>d.type==='QT'&&d.status==='pending').reduce((a,d)=>a+calc(d).total,0))}</span></div>
   </div>
@@ -474,7 +486,7 @@ function dashboard(){
 }
 
 /* ---------- รายการเอกสาร ---------- */
-const TABS={QT:[['all','ทั้งหมด'],['draft','ร่าง'],['pending','รออนุมัติ'],['approved','อนุมัติแล้ว'],['done','ออกใบแจ้งหนี้แล้ว']],IV:[['all','ทั้งหมด'],['draft','ร่าง'],['pending','รอชำระ'],['over','เกินกำหนด'],['paid','ชำระแล้ว']],RE:[['all','ทั้งหมด']]};
+const TABS={QT:[['all','ทั้งหมด'],['draft','ร่าง'],['pending','รออนุมัติ'],['approved','อนุมัติแล้ว'],['done','ออกใบแจ้งหนี้แล้ว']],IV:[['all','ทั้งหมด'],['draft','ร่าง'],['pending','รอชำระ'],['partial','ชำระบางส่วน'],['over','เกินกำหนด'],['paid','ชำระแล้ว']],RE:[['all','ทั้งหมด']]};
 let curType='QT';
 function docList(type){
   curType=type;const T=TYPE[type];
@@ -486,12 +498,12 @@ function docList(type){
 function docRows(){
   const t=today();
   let L=S.docs.filter(d=>d.type===curType);
-  if(tab==='over')L=L.filter(d=>d.status==='pending'&&d.due<t);
+  if(tab==='over')L=L.filter(d=>(d.status==='pending'||d.status==='partial')&&d.due<t);
   else if(tab!=='all')L=L.filter(d=>d.status===tab&&!(tab==='pending'&&d.type==='IV'&&d.due<t));
   if(q){const s=q.toLowerCase();L=L.filter(d=>d.no.toLowerCase().includes(s)||cName(d.contactId).toLowerCase().includes(s))}
   L.sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
   if(!L.length)return`<tr><td colspan="6" class="empty">ไม่มีเอกสาร</td></tr>`;
-  return L.map(d=>`<tr class="click" data-view="${d.id}"><td><b>${esc(d.no)}</b></td><td>${thd(d.date)}</td><td>${esc(cName(d.contactId))}</td>${curType==='IV'?`<td>${thd(d.due)}</td>`:''}<td class="n">฿${money(calc(d).due)}${depOf(d)&&depOf(d).use!=='info'?`<br><span class="muted" style="font-size:12px">${depOf(d).use==='paid'?'หักมัดจำแล้ว':'มัดจำ'}</span>`:''}</td><td>${chip(d)}</td></tr>`).join('');
+  return L.map(d=>`<tr class="click" data-view="${d.id}"><td><b>${esc(d.no)}</b></td><td>${thd(d.date)}</td><td>${esc(cName(d.contactId))}</td>${curType==='IV'?`<td>${thd(d.due)}</td>`:''}<td class="n">${d.status==='partial'?(()=>{const p=payInfo(d);return`฿${money(p.owe)}<br><span class="muted" style="font-size:12px">ค้างชำระ · รับแล้ว ฿${money(p.paid)}</span>`})():`฿${money(calc(d).due)}${d.type==='RE'?`<br><span class="muted" style="font-size:12px">${recKind(d)}</span>`:depOf(d)&&depOf(d).use!=='info'?`<br><span class="muted" style="font-size:12px">${depOf(d).use==='paid'?'หักมัดจำแล้ว':'มัดจำ'}</span>`:''}`}</td><td>${chip(d)}</td></tr>`).join('');
 }
 
 /* ---------- ตัวแก้ไขเอกสาร ---------- */
@@ -670,10 +682,16 @@ function preview(id){
   const acts=[];
   if(d.type==='QT'&&d.status==='pending')acts.push(`<button class="btn sm" data-approve="${d.id}">อนุมัติ</button>`);
   if(d.type==='QT'&&d.status!=='done')acts.push(`<button class="btn sm pri" data-convert="${d.id}">สร้างใบแจ้งหนี้</button>`);
-  if(d.type==='IV'&&d.status!=='paid')acts.push(`<button class="btn sm pri" data-convert="${d.id}">รับชำระ + ออกใบเสร็จ</button>`);
+  if(d.type==='QT'&&(d.status==='approved'||d.status==='done'))acts.push(`<button class="btn sm" data-revert="${d.id}" title="ย้อนสถานะกลับหนึ่งขั้น">↶ ถอยรายการ</button>`);
+  const pi=d.type==='IV'?payInfo(d):null;
+  if(d.type==='IV'&&d.status!=='paid'&&d.status!=='draft'&&!pi.R.length&&!(depOf(d)&&depOf(d).use!=='info'))acts.push(`<button class="btn sm" data-depay="${d.id}">รับชำระมัดจำ</button>`);
+  if(d.type==='IV'&&d.status!=='paid')acts.push(`<button class="btn sm pri" data-convert="${d.id}">${d.status==='partial'?'รับชำระส่วนที่เหลือ + ออกใบเสร็จ':'รับชำระ + ออกใบเสร็จ'}</button>`);
+  if(d.type==='IV'&&(d.status==='paid'||d.status==='partial'))acts.push(`<button class="btn sm" data-revert="${d.id}" title="ยกเลิกการรับชำระครั้งล่าสุด">↶ ถอยรายการ</button>`);
+  if(d.type==='RE'&&d.ref&&S.docs.some(x=>x.type==='IV'&&x.no===d.ref))acts.push(`<button class="btn sm" data-revert="${d.id}" title="ยกเลิกใบเสร็จนี้ ใบแจ้งหนี้กลับเป็นค้างชำระ">↶ ถอยรายการ</button>`);
+  const hist=pi&&(pi.R.length||d.status==='partial')?`<div class="payh"><h3>ประวัติการชำระ</h3><table>${pi.R.map(x=>`<tr><td>${thd(x.date)}</td><td><button type="button" class="lnk" data-view="${x.id}">${esc(x.no)}</button></td><td>${recKind(x)}</td><td class="n">฿${money(calc(x).due)}</td></tr>`).join('')}</table><div class="sum"><span>ยอดตามใบแจ้งหนี้ ฿${money(pi.k.due)}</span><span>ชำระแล้ว ฿${money(pi.paid)}</span><span class="${pi.owe>0?'owe':''}">คงค้าง ฿${money(pi.owe)}</span></div></div>`:'';
   dlg.innerHTML=`<div class="dh"><div class="row"><h2>${esc(d.no)}</h2>${chip(d)}</div><div class="row">${acts.join('')}<button class="btn sm" data-edit="${d.id}">แก้ไข</button><button class="btn sm" data-dup="${d.id}">ทำสำเนา</button><button class="btn sm danger" data-del="${d.id}">ลบ</button><button class="x" data-close aria-label="ปิด">×</button></div></div>
   <div class="pdfbar"><span class="muted">ดาวน์โหลด PDF</span><button class="btn sm" data-pdf="a4:${d.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>แบบเต็ม A4</button><button class="btn sm" data-pdf="slip:${d.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>แบบสลิป 80 มม.</button><span class="muted pdfoff">การดาวน์โหลดใช้ได้เมื่อเปิดหน้านี้ใน Claude</span></div>
-  <div class="db" style="background:var(--pan)">${paperHTML(d)}</div>`;
+  <div class="db" style="background:var(--pan)">${hist}${paperHTML(d)}</div>`;
   if(!dlg.open)dlg.showModal();
   loadLibs().catch(()=>{});
 }
@@ -752,7 +770,47 @@ async function makePdf(kind,id){
 function convert(id){
   const d=S.docs.find(x=>x.id===id);
   if(d.type==='QT'){d.status='done';const n=mk('IV',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.due=addDays(today(),30);n.ref=d.no;n.status='pending';n.project=d.project||'';n.note=d.note||'';n.deposit=d.deposit?{...d.deposit,use:'info'}:null;save();render();preview(n.id);toast('สร้างใบแจ้งหนี้ '+n.no)}
-  else if(d.type==='IV'){d.status='paid';const n=mk('RE',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.ref=d.no;n.status='paid';n.project=d.project||'';n.deposit=d.deposit?{...d.deposit}:null;save();render();preview(n.id);toast('รับชำระแล้ว ออกใบเสร็จ '+n.no+stockNote(n))}
+  else if(d.type==='IV'){const p=payInfo(d);const n=mk('RE',today(),d.contactId,d.items,d.wht);n.vat=d.vat;n.ref=d.no;n.status='paid';n.project=d.project||'';n.deposit=p.paid>0?{mode:'amt',val:p.paid,use:'paid'}:d.deposit?{...d.deposit}:null;syncIV(d);if(d.status!=='paid')d.status='paid';save();render();preview(n.id);toast('รับชำระแล้ว ออกใบเสร็จ '+n.no+stockNote(n))}
+}
+
+/* ---------- รับชำระมัดจำ ---------- */
+function depayForm(id){
+  const iv=S.docs.find(x=>x.id===id);if(!iv)return;const p=depOf(iv)||{mode:'pct',val:50},k=calc(iv);
+  dlg.innerHTML=`<form id="dpf"><div class="dh"><h2>รับชำระมัดจำ · ${esc(iv.no)}</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
+   <p style="margin-top:0">${esc(cName(iv.contactId))}${iv.project?' · '+esc(iv.project):''}<br><span class="muted">ยอดรวมใบแจ้งหนี้ ฿${money(k.net)}</span></p>
+   <div class="fg"><label class="f">มัดจำ<span class="row" style="flex-wrap:nowrap;gap:6px"><select id="dp-m" style="flex:1;min-width:0"><option value="pct" ${p.mode==='pct'?'selected':''}>%</option><option value="amt" ${p.mode==='amt'?'selected':''}>บาท</option></select><input id="dp-v" type="number" min="0" step="any" inputmode="decimal" style="width:110px" value="${esc(p.val)}" aria-label="จำนวนมัดจำ" required></span></label>
+   <label class="f">วันที่รับเงิน<input id="dp-d" type="date" value="${today()}" required></label></div>
+   <div class="tot" id="dp-t" style="margin-top:12px"></div>
+   <p class="muted" style="font-size:13px">ระบบออกใบเสร็จรับเงินมัดจำ ใบแจ้งหนี้เปลี่ยนเป็น "ชำระบางส่วน" · ยังไม่ตัดสต็อกจนกว่าจะรับชำระส่วนที่เหลือ</p>
+  </div><div class="df"><button type="button" class="btn" data-close>ยกเลิก</button><button class="btn pri">รับชำระมัดจำ + ออกใบเสร็จ</button></div></form>`;
+  const amt=()=>{const m=$('#dp-m').value,v=+$('#dp-v').value||0;return m==='pct'?r2(k.net*v/100):Math.min(r2(v),k.net)};
+  const draw=()=>{const a=amt();$('#dp-t').innerHTML=`<div class="big"><span>รับเงินมัดจำ</span><span>฿${money(a)}</span></div><div class="muted"><span>คงค้างหลังรับมัดจำ</span><span>฿${money(r2(k.net-a))}</span></div><div class="muted" style="font-size:13px">(${bahtText(a)})</div>`};
+  draw();$('#dp-m').onchange=draw;$('#dp-v').oninput=draw;
+  $('#dpf').onsubmit=e=>{e.preventDefault();const m=$('#dp-m').value,v=+$('#dp-v').value||0,a=amt();
+    if(!(a>0)){toast('ใส่จำนวนมัดจำ');return}if(a>=k.net){toast('มัดจำต้องน้อยกว่ายอดรวม (ถ้ารับเต็มจำนวนให้ใช้ปุ่ม รับชำระ + ออกใบเสร็จ)');return}
+    iv.deposit={mode:m,val:v,use:'info'};
+    const n=mk('RE',$('#dp-d').value||today(),iv.contactId,iv.items,iv.wht);n.vat=iv.vat;n.ref=iv.no;n.status='paid';n.project=iv.project||'';n.deposit={mode:m,val:v,use:'bill'};
+    syncIV(iv);save();render();preview(n.id);toast('รับมัดจำ ฿'+money(a)+' ออกใบเสร็จ '+n.no+' · '+iv.no+' ชำระบางส่วน');
+  };
+  if(!dlg.open)dlg.showModal();
+}
+/* ---------- ถอยรายการ ---------- */
+function revertDoc(id){
+  const d=S.docs.find(x=>x.id===id);if(!d)return;
+  if(d.type==='QT'){
+    if(d.status==='done'){const iv=S.docs.find(x=>x.type==='IV'&&x.ref===d.no);if(iv){toast('มีใบแจ้งหนี้ '+iv.no+' อ้างอิงใบนี้อยู่ ลบหรือถอยใบแจ้งหนี้ก่อน');return}}
+    const prev=d.status;d.status=prev==='done'?'approved':'pending';
+    undo={fn:()=>{d.status=prev;save();render();preview(d.id);toast('กู้คืนสถานะแล้ว')}};
+    save();render();preview(d.id);toast(d.no+' ถอยเป็น '+status(d)[1],true);return;
+  }
+  let re=d;
+  if(d.type==='IV'){const R=recsOf(d);re=R[R.length-1];
+    if(!re){const prev=d.status;d.status='pending';undo={fn:()=>{d.status=prev;save();render();preview(d.id)}};save();render();preview(d.id);toast(d.no+' ถอยเป็นรอชำระ',true);return}}
+  const iv=S.docs.find(x=>x.type==='IV'&&x.no===re.ref),i=S.docs.indexOf(re),prev=iv&&iv.status;
+  S.docs.splice(i,1);if(iv)syncIV(iv);
+  undo={fn:()=>{S.docs.splice(i,0,re);if(iv)iv.status=prev;save();render();preview(re.id);toast('กู้คืน '+re.no+' แล้ว')}};
+  save();render();if(iv)preview(iv.id);else dlg.close();
+  toast('ถอยรายการ: ยกเลิกใบเสร็จ '+re.no+(iv?' · '+iv.no+' เป็น '+status(iv)[1]:''),true);
 }
 
 /* ---------- ค่าใช้จ่าย ---------- */
@@ -792,7 +850,7 @@ function exForm(id){
 /* ---------- ผู้ติดต่อ / สินค้า ---------- */
 function contacts(){
   return`<div class="top"><div><h1>ผู้ติดต่อ</h1><p>ลูกค้าและผู้จำหน่าย</p></div><button class="btn pri" data-ct="">+ เพิ่มผู้ติดต่อ</button></div>
-  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>ชื่อ</th><th>ประเภท</th><th>เลขผู้เสียภาษี</th><th>โทร</th><th class="n">ยอดค้าง</th></tr></thead><tbody>${S.contacts.map(c=>{const owe=S.docs.filter(d=>d.contactId===c.id&&d.type==='IV'&&d.status==='pending').reduce((a,d)=>a+calc(d).due,0);return`<tr class="click" data-ct="${c.id}"><td><b>${esc(c.name)}</b><br><span class="muted" style="font-size:13px">${esc(c.addr)}</span></td><td><span class="chip ${c.type==='customer'?'c-ok':'c-draft'}">${c.type==='customer'?'ลูกค้า':'ผู้จำหน่าย'}</span></td><td>${esc(c.taxId)}</td><td>${esc(c.phone)}</td><td class="n">${owe?'฿'+money(owe):'-'}</td></tr>`}).join('')}</tbody></table></div>`;
+  <div class="card" style="padding:6px 10px"><table class="stack"><thead><tr><th>ชื่อ</th><th>ประเภท</th><th>เลขผู้เสียภาษี</th><th>โทร</th><th class="n">ยอดค้าง</th></tr></thead><tbody>${S.contacts.map(c=>{const owe=S.docs.filter(d=>d.contactId===c.id&&d.type==='IV'&&(d.status==='pending'||d.status==='partial')).reduce((a,d)=>a+owedOf(d),0);return`<tr class="click" data-ct="${c.id}"><td><b>${esc(c.name)}</b><br><span class="muted" style="font-size:13px">${esc(c.addr)}</span></td><td><span class="chip ${c.type==='customer'?'c-ok':'c-draft'}">${c.type==='customer'?'ลูกค้า':'ผู้จำหน่าย'}</span></td><td>${esc(c.taxId)}</td><td>${esc(c.phone)}</td><td class="n">${owe?'฿'+money(owe):'-'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function ctForm(id){
   const c=S.contacts.find(x=>x.id===id)||{type:'customer',name:'',taxId:'',branch:'สำนักงานใหญ่',addr:'',phone:'',email:''};
@@ -1221,12 +1279,15 @@ function settings(){
 
 /* ---------- toast & undo ---------- */
 let undo=null,tt;
-function toast(msg,canUndo){const el=$('#toast');el.innerHTML=esc(msg)+(canUndo?' <button data-undo>เลิกทำ</button>':'');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),5000)}
+/* ตอนเปิดหน้าต่างอยู่ ส่วนอื่นของหน้าจะกดไม่ได้ จึงย้ายแถบแจ้งเตือนเข้าไปในหน้าต่าง เพื่อให้ปุ่ม เลิกทำ กดได้ */
+function toastEl(){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast'}const host=dlg.open?dlg:document.body;if(el.parentNode!==host)host.appendChild(el);return el}
+dlg.addEventListener('close',()=>{const el=document.getElementById('toast');if(el&&el.parentNode===dlg)document.body.appendChild(el)});
+function toast(msg,canUndo){const el=toastEl();el.innerHTML=esc(msg)+(canUndo?' <button data-undo>เลิกทำ</button>':'');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),5000)}
 function remove(coll,id,label){const i=S[coll].findIndex(x=>x.id===id);if(i<0)return;let ex=null;if(coll==='products'){ex=S.stock.filter(m=>m.productId===id);S.stock=S.stock.filter(m=>m.productId!==id)}undo={coll,i,item:S[coll][i],ex};S[coll].splice(i,1);save();if(dlg.open)dlg.close();render();toast('ลบ '+label+' แล้ว',true)}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft],[data-ver],[data-np],[data-npx],[data-npsave],[data-uprice],[data-upx],[data-upr],[data-upall],[data-npfrom],[data-install]');
+  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft],[data-ver],[data-np],[data-npx],[data-npsave],[data-uprice],[data-upx],[data-upr],[data-upall],[data-npfrom],[data-install],[data-depay],[data-revert]');
   if(!t)return;const D=t.dataset;
   if('close' in D)dlg.close();
   else if(D.sttab){stTab=D.sttab;render()}
@@ -1250,7 +1311,11 @@ document.addEventListener('click',e=>{
   else if(D.view)preview(D.view);
   else if(D.edit)openEditor(null,D.edit);
   else if(D.dup){const s=S.docs.find(x=>x.id===D.dup);const n=mk(s.type,today(),s.contactId,s.items,s.wht);n.vat=s.vat;n.note=s.note;n.status=s.type==='RE'?'paid':'draft';save();render();preview(n.id);toast('ทำสำเนาเป็น '+n.no)}
-  else if(D.del){const d=S.docs.find(x=>x.id===D.del);remove('docs',D.del,d.no)}
+  else if(D.del){const d=S.docs.find(x=>x.id===D.del);const q=d.type==='IV'&&d.ref&&S.docs.find(x=>x.type==='QT'&&x.no===d.ref&&x.status==='done');const iv=d.type==='RE'&&d.ref&&S.docs.find(x=>x.type==='IV'&&x.no===d.ref);const ivPrev=iv&&iv.status;
+    remove('docs',D.del,d.no);if(q&&!S.docs.some(x=>x.type==='IV'&&x.ref===q.no))q.status='approved';if(iv)syncIV(iv);
+    if(q||iv){const u=undo;undo={fn:()=>{S.docs.splice(u.i,0,u.item);if(q)q.status='done';if(iv)iv.status=ivPrev;save();render();toast('กู้คืนแล้ว')}};save();render()}}
+  else if(D.depay)depayForm(D.depay);
+  else if(D.revert)revertDoc(D.revert);
   else if(D.convert)convert(D.convert);
   else if(D.approve){S.docs.find(x=>x.id===D.approve).status='approved';save();render();preview(D.approve)}
   else if(D.tab){tab=D.tab;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));$('#rows').innerHTML=docRows()}

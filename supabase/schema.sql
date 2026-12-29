@@ -61,7 +61,7 @@ create table if not exists public.docs (
   items       jsonb not null default '[]',  -- [{name,unit,qty,price,disc}]
   vat         boolean not null default true,
   wht         numeric(5,2) not null default 0,
-  status      text not null default 'draft' check (status in ('draft','pending','approved','done','paid')),
+  status      text not null default 'draft' check (status in ('draft','pending','approved','done','paid','partial')),
   note        text,
   ref         text,                         -- เลขที่เอกสารต้นทาง
   deposit     jsonb,                        -- มัดจำ {mode:'pct'|'amt', val, use:'info'|'paid'|'bill'}
@@ -167,3 +167,7 @@ from public.docs group by 1, 2;
 
 -- v1.7 มัดจำ (สำหรับฐานข้อมูลที่สร้างไว้ก่อนแล้ว)
 alter table public.docs add column if not exists deposit jsonb;
+
+-- v1.8 สถานะ ชำระบางส่วน (partial)
+alter table public.docs drop constraint if exists docs_status_check;
+alter table public.docs add constraint docs_status_check check (status in ('draft','pending','approved','done','paid','partial'));
