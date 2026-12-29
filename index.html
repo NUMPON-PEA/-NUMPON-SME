@@ -298,6 +298,7 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* ---------- เวอร์ชันเว็บ: เพิ่มรายการบนสุดทุกครั้งที่ออกเวอร์ชันใหม่ ---------- */
 const VERSIONS=[
+  {v:'2.0',d:'2026-12-29',n:['แอป Android (APK) ดาวน์โหลดติดตั้งได้จากปุ่ม ติดตั้งแอป ในมือถือ Android','ในแอป: ดาวน์โหลด PDF/Excel แล้วแชร์ไป LINE หรือบันทึกลงเครื่อง · ปุ่มย้อนกลับปิดหน้าต่าง · ถ่ายรูปบิลได้','แอปโหลดหน้าเว็บล่าสุดเสมอ แก้ไขระบบครั้งต่อไปไม่ต้องติดตั้งแอปใหม่']},
   {v:'1.9.1',d:'2026-12-29',n:['ใบแจ้งหนี้ที่รับมัดจำแล้ว แสดง 2 สถานะ: ชำระบางส่วน + รอชำระ (ยอดที่เหลือ) และอยู่ทั้งแท็บ ชำระบางส่วน และ รอชำระ','ประวัติการชำระมีบรรทัด ส่วนที่เหลือ รอชำระ พร้อมวันครบกำหนด']},
   {v:'1.9',d:'2026-12-29',n:['แยกการรับเงิน 3 แบบ: รับมัดจำ / ชำระส่วนที่เหลือ / ชำระทั้งหมด ทุกแบบระบบออกใบเสร็จรับเงินให้อัตโนมัติ','หน้าใบเสร็จรับเงินมีแท็บแยกตามประเภท และสรุปยอดรับเงินแต่ละแบบของเดือนนี้','ใบเสร็จ (A4/สลิป) ระบุประเภท: รับเงินมัดจำ / ชำระส่วนที่เหลือ / ชำระเต็มจำนวน']},
   {v:'1.8',d:'2026-12-29',n:['ปุ่ม รับชำระมัดจำ ในใบแจ้งหนี้: ออกใบเสร็จมัดจำ ใบแจ้งหนี้เปลี่ยนเป็น ชำระบางส่วน แล้วรับชำระส่วนที่เหลือทีหลัง (หักมัดจำให้อัตโนมัติ)','สถานะ/แท็บ ชำระบางส่วน พร้อมประวัติการชำระ ยอดชำระแล้ว และคงค้าง · ลูกหนี้ค้างรับคิดเฉพาะยอดคงค้าง','ปุ่ม ↶ ถอยรายการ: ยกเลิกการรับชำระครั้งล่าสุด (คืนสต็อกให้) หรือย้อนสถานะใบเสนอราคา · มีปุ่มเลิกทำ · ลบใบแจ้งหนี้แล้วใบเสนอราคากลับเป็นอนุมัติแล้ว']},
@@ -318,11 +319,24 @@ drawVer();
 let instEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function drawInstall(){const b=document.getElementById('inst');if(b)b.hidden=isStandalone()||!(instEvt||isIOS())}
+/* แอป Android (APK) สร้างอัตโนมัติด้วย GitHub Actions จากโฟลเดอร์ android-app */
+const APK_URL='https://github.com/NUMPON-PEA/-NUMPON-SME/releases/download/android-latest/NP_Service.apk';
+const CAP=window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform()?window.Capacitor:null;
+const isAndroid=()=>/android/i.test(navigator.userAgent);
+function drawInstall(){const b=document.getElementById('inst');if(b)b.hidden=!!CAP||isStandalone()||!(instEvt||isIOS()||isAndroid())}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;drawInstall()});
 addEventListener('appinstalled',()=>{instEvt=null;drawInstall();toast('ติดตั้งแอป NP_Service แล้ว เปิดได้จากไอคอนบนหน้าจอ')});
+async function pwaPrompt(){if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;drawInstall()}
 async function installApp(){
-  if(instEvt){instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;drawInstall();return}
+  if(!isIOS()&&!isAndroid()&&instEvt){pwaPrompt();return}
+  if(isAndroid()){
+    dlg.innerHTML=`<div class="dh"><h2>ติดตั้งแอป Android</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
+     <div class="card" style="margin-bottom:14px"><h2 style="margin-top:0">แอป Android (APK)</h2><p class="muted" style="margin-top:0">แอปเต็มรูปแบบ มีไอคอนบนหน้าจอ เปิดเต็มจอ ดาวน์โหลด PDF แล้วแชร์ไป LINE ได้</p>
+      <a class="btn pri" style="text-decoration:none" href="${APK_URL}" rel="noopener">⬇ ดาวน์โหลดแอป (APK)</a>
+      <ol class="ios-steps" style="margin-top:12px"><li>แตะดาวน์โหลด แล้วเปิดไฟล์ <b>NP_Service.apk</b></li><li>ถ้ามือถือถาม ให้อนุญาต <b>ติดตั้งแอปที่ไม่รู้จัก</b> สำหรับ Chrome</li><li>แตะ <b>ติดตั้ง</b> แล้วเปิดแอป เข้าสู่ระบบด้วยอีเมลเดิม</li></ol></div>
+     ${instEvt?`<div class="card"><h2 style="margin-top:0">หรือ ติดตั้งแบบเว็บแอป</h2><p class="muted" style="margin-top:0">ไม่ต้องโหลดไฟล์ ติดตั้งผ่าน Chrome</p><button class="btn" data-pwa>ติดตั้งผ่าน Chrome</button></div>`:''}</div>`;
+    if(!dlg.open)dlg.showModal();return;
+  }
   dlg.innerHTML=`<div class="dh"><h2>ติดตั้งแอปบน iPhone / iPad</h2><button type="button" class="x" data-close aria-label="ปิด">×</button></div><div class="db">
    <ol class="ios-steps"><li>เปิดลิงก์นี้ใน <b>Safari</b></li><li>แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่างหรือด้านบนของจอ</li><li>เลื่อนลงแล้วแตะ <b>เพิ่มไปยังหน้าจอโฮม</b></li><li>แตะ <b>เพิ่ม</b> ไอคอน NP_Service จะอยู่บนหน้าจอโฮม</li></ol></div>`;
   if(!dlg.open)dlg.showModal();
@@ -746,6 +760,18 @@ let libP=null,dl=null;
 function addScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadLibs(){if(!libP)libP=Promise.all([addScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),addScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{libP=null;throw e});return libP}
 if(!window.claude){dl='native';document.body.classList.add('candl')}
+/* ในแอป Android: บันทึกไฟล์ลงเครื่องแล้วเปิดเมนูแชร์ (ส่ง LINE / บันทึกลงไฟล์ / พิมพ์) · ปุ่มย้อนกลับปิดหน้าต่างก่อน */
+if(CAP){
+  document.documentElement.classList.add('native-app');
+  const FS=CAP.registerPlugin('Filesystem'),SH=CAP.registerPlugin('Share'),APP=CAP.registerPlugin('App');
+  const b64=blob=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+  dl={async save({filename,data}){
+    const w=await FS.writeFile({path:filename,data:await b64(data),directory:'CACHE'});
+    try{await SH.share({title:filename,files:[w.uri],dialogTitle:'บันทึกหรือส่งไฟล์ '+filename})}catch(e){if(!/cancel/i.test(String(e&&e.message)))throw e}
+    return{status:'saved'};
+  }};
+  APP.addListener('backButton',({canGoBack})=>{if(dlg.open){dlg.close();return}if(canGoBack)history.back();else APP.exitApp()});
+}
 else try{window.claude?.use?.('downloads').then(x=>{dl=x;document.body.classList.toggle('candl',!!x)}).catch(()=>{})}catch(e){}
 async function makePdf(kind,id){
   const d=S.docs.find(x=>x.id===id);if(!d)return;
@@ -1303,7 +1329,7 @@ function remove(coll,id,label){const i=S[coll].findIndex(x=>x.id===id);if(i<0)re
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft],[data-ver],[data-np],[data-npx],[data-npsave],[data-uprice],[data-upx],[data-upr],[data-upall],[data-npfrom],[data-install],[data-depay],[data-revert]');
+  const t=e.target.closest('[data-new],[data-view],[data-edit],[data-dup],[data-del],[data-convert],[data-approve],[data-close],[data-tab],[data-addrow],[data-rm],[data-ex],[data-ct],[data-pd],[data-rmx],[data-undo],[data-reset],[data-wipe],[data-nc],[data-ncx],[data-ncsave],[data-pdf],[data-sttab],[data-adj],[data-stk],[data-tpl],[data-gohash],[data-impgo],[data-impreset],[data-xadd],[data-xrm],[data-bulk],[data-nv],[data-nvx],[data-nvsave],[data-mv],[data-dropdraft],[data-ver],[data-np],[data-npx],[data-npsave],[data-uprice],[data-upx],[data-upr],[data-upall],[data-npfrom],[data-install],[data-depay],[data-revert],[data-pwa]');
   if(!t)return;const D=t.dataset;
   if('close' in D)dlg.close();
   else if(D.sttab){stTab=D.sttab;render()}
@@ -1340,6 +1366,7 @@ document.addEventListener('click',e=>{
   else if(D.mv){const[i,d]=D.mv.split(':').map(Number),j=i+d;if(j>=0&&j<E.items.length){[E.items[i],E.items[j]]=[E.items[j],E.items[i]];drawItems();asSoon();const b=document.querySelector(`[data-mv="${j}:${d}"]`)||document.querySelector(`[data-mv="${j}:${-d}"]`);if(b)b.focus()}}
   else if('ver' in D)showVersions();
   else if('install' in D)installApp();
+  else if('pwa' in D){dlg.close();pwaPrompt()}
   else if('np' in D){if($('#np').hidden)openNewProd();else $('#np').hidden=true}
   else if('npx' in D){$('#np').hidden=true;NPI=-1}
   else if('npsave' in D)saveNewProd();

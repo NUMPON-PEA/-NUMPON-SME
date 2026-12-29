@@ -1,0 +1,13 @@
+{
+  "appId": "com.npservice.app",
+  "appName": "NP_Service",
+  "webDir": "www",
+  "server": {
+    "url": "https://numpon-pea.github.io/-NUMPON-SME/",
+    "androidScheme": "https",
+    "allowNavigation": ["numpon-pea.github.io", "*.supabase.co"]
+  },
+  "android": {
+    "backgroundColor": "#062a52"
+  }
+}

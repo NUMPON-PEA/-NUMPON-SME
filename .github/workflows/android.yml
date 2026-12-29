@@ -1,0 +1,52 @@
+# สร้างแอป Android (APK) อัตโนมัติ แล้ววางไว้ที่ Releases > android-latest
+# ดาวน์โหลด: https://github.com/NUMPON-PEA/-NUMPON-SME/releases/download/android-latest/NP_Service.apk
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # ใช้กุญแจเซ็นแอปชุดเดิมทุกครั้ง เพื่อให้ติดตั้งทับเวอร์ชันเก่าได้
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: np-service-debug-keystore-v1
+      - run: npm install --no-audit --no-fund
+      - run: npx cap add android
+      - run: bash prepare-android.sh
+      - run: npx cap sync android
+      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        working-directory: android-app/android
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk NP_Service.apk && ls -la NP_Service.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: NP_Service แอป Android (ล่าสุด)
+          make_latest: true
+          files: android-app/NP_Service.apk
+          body: |
+            ดาวน์โหลด **NP_Service.apk** ด้านล่าง แล้วเปิดไฟล์บนมือถือ Android เพื่อติดตั้ง
+            (ถ้ามือถือถาม ให้อนุญาต "ติดตั้งแอปที่ไม่รู้จัก" สำหรับ Chrome)
+
+            แอปเปิดหน้าเว็บ NP_Service ล่าสุดเสมอ เวลาระบบอัปเดตไม่ต้องติดตั้งแอปใหม่
+            สร้างจาก commit ${{ github.sha }}

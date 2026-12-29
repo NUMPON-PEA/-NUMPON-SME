@@ -1,0 +1,14 @@
+{
+  "name": "np-service-android",
+  "version": "2.0.0",
+  "private": true,
+  "description": "แอป Android ของ NP_Service (Capacitor) — เปิดหน้าเว็บ https://numpon-pea.github.io/-NUMPON-SME/",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
+  }
+}
